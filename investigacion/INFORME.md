@@ -40,7 +40,7 @@ Otros patrones en español:
 - **Sketch "Cuando juegas GTA 6"** (Rossi, YERRIKILLERXD): de 10 a 36x, pero requiere actuar frente a cámara.
 - **Serie con contador** (xValDrax, Fortnite): un mismo reto contado por días.
 
-Los Shorts dominan: 338 de los 357 outliers de 3x o más son Shorts.
+Los Shorts dominan: 94 de los 101 outliers de 3x o más en español son Shorts.
 
 ## Qué cambiaría en los 10 videos ya hechos
 

@@ -1,0 +1,256 @@
+"""
+Week 1 Shorts for Shapeography.  python semana1.py [id ...]
+Facts checked 29/11/2026 (sources in PUBLICAR_SEMANA1.md).
+"""
+import sys
+
+import numpy as np
+
+import motor as M
+
+KALIN = "RUS@19,54,23.5,56"
+RUS_MAIN = "RUS@26,40,180,82"
+ESP_MAIN = "ESP@-10,35.95,5,44"
+
+
+def fronteras(*pares, c="gold", d=0.6, dur=1.6, w=6):
+    out = []
+    for k, (a, b) in enumerate(pares):
+        for pts in M.frontera_comun(a, b):
+            out.append(dict(pts=pts, c=c, d=d + 0.25 * k, dur=dur, w=w))
+    return out
+
+
+def ancho_lat(region, lon):
+    pts = np.concatenate(M.region(region))
+    m = np.abs(pts[:, 0] - lon) < 0.05
+    return float(pts[m][:, 1].min()), float(pts[m][:, 1].max())
+
+
+RECTAS = [("EGY", "SDN"), ("EGY", "LBY"), ("LBY", "TCD"), ("NAM", "BWA"), ("MLI", "MRT"), ("DZA", "MLI"),
+          ("DZA", "NER"), ("NER", "LBY"), ("MRT", "DZA")]
+
+# ---------------------------------------------------------------- 1 Kaliningrad
+kaliningrad = dict(
+    id="kaliningrad",
+    titulo_yt="Why does Russia own a piece of the EU?",
+    portada=dict(l1="RUSSIA IN", l2="THE EU?", cam=(23, 55.2, 1500), prota=[KALIN],
+                 colores={"POL": "blue", "LTU": "blue", RUS_MAIN: "grey"}),
+    escenas=[
+        dict(titulo="RUSSIA... HERE?", cam=(25, 55.3, 2400), prota=[KALIN],
+             colores={"POL": "blue", "LTU": "blue", RUS_MAIN: "grey"},
+             etiquetas=[dict(t="POLAND", ll=(19.3, 52.3), big=True, c="white"),
+                        dict(t="LITHUANIA", ll=(24.3, 55.4), big=True, c="white", size=46),
+                        dict(t="RUSSIA", ll=(35, 57), big=True, c="white")],
+             medidas=[dict(a=(22.8, 54.9), b=(28.2, 56.3), t="~370 km", d=2.2)],
+             voz="This piece of land between Poland and Lithuania belongs to Russia. But the rest of Russia is hundreds of kilometers away. Why?"),
+        dict(titulo="KÖNIGSBERG", cam=(21.5, 54.5, 1300), prota=[KALIN], colores={"POL": "blue", "LTU": "blue"},
+             etiquetas=[dict(t="German until 1945", ll=(21.2, 55.35), c="cream", d=0.8)],
+             voz="Until 1945, this was Königsberg, a German city and the capital of East Prussia.",
+             voz_tts="Until nineteen forty-five, this was Koenigsberg, a German city and the capital of East Prussia."),
+        dict(titulo="1945", cam=(21.5, 54.5, 1300), prota=[KALIN], colores={"POL": "blue", "LTU": "blue"},
+             etiquetas=[dict(t="Potsdam Conference", ll=(21.2, 55.35), c="gold", d=0.6)],
+             voz="After World War Two, the Allies at Potsdam gave its northern half to the Soviet Union.",
+             voz_tts="After World War Two, the Allies at Potsdam gave its northern half to the Soviet Union."),
+        dict(titulo="KALININGRAD", cam=(21.5, 54.5, 1300), prota=[KALIN], colores={"POL": "blue", "LTU": "blue"},
+             etiquetas=[dict(t="Renamed in 1946", ll=(21.2, 55.35), c="gold", d=0.6)],
+             voz="Its German population was expelled, and in 1946 the city was renamed Kaliningrad.",
+             voz_tts="Its German population was expelled, and in nineteen forty-six the city was renamed Kaliningrad."),
+        dict(titulo="ONE COUNTRY", cam=(27, 55.5, 2800), prota=[KALIN],
+             colores={"LTU": "red", "LVA": "red", "EST": "red", "BLR": "red", RUS_MAIN: "red", "UKR": "red"},
+             etiquetas=[dict(t="USSR", ll=(31, 56.5), big=True, c="white", size=90, d=0.8)],
+             voz="Moscow made it part of Russia itself, not Soviet Lithuania. Back then, it didn't matter: it was all one country."),
+        dict(titulo="1991", cam=(25, 55.3, 2400), prota=[KALIN],
+             colores={"LTU": "blue", "LVA": "blue", "BLR": "grey", RUS_MAIN: "grey", "POL": "blue"},
+             etiquetas=[dict(t="LITHUANIA", ll=(24.3, 55.4), big=True, c="white", size=46),
+                        dict(t="Cut off", ll=(21.2, 55.6), c="red", d=1.2)],
+             voz="Then, in 1991, the Soviet Union collapsed. Lithuania became independent, and Kaliningrad was cut off.",
+             voz_tts="Then, in nineteen ninety-one, the Soviet Union collapsed. Lithuania became independent, and Kaliningrad was cut off."),
+        dict(titulo="BALTIC FLEET", cam=(21, 54.7, 900), prota=[KALIN], colores={"POL": "blue", "LTU": "blue"},
+             pines=[dict(t="Baltiysk", ll=(19.9, 54.65), d=0.6)],
+             etiquetas=[dict(t="EU + NATO", ll=(19.5, 53.8), c="blue", d=1.4), dict(t="EU + NATO", ll=(23.6, 55.3), c="blue", d=1.6)],
+             voz="Today, it's home to Russia's Baltic Fleet, wedged between two members of the EU and NATO."),
+        dict(titulo="FOLLOW", cam=(25, 55.3, 2600), prota=[KALIN], cta=True,
+             voz="Follow for more maps that explain the world."),
+    ],
+)
+
+# ---------------------------------------------------------------- 2 African borders
+africa = dict(
+    id="africa_borders",
+    titulo_yt="Why are so many African borders straight?",
+    portada=dict(l1="WHY SO", l2="STRAIGHT?", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, w=7)),
+    escenas=[
+        dict(titulo="STRAIGHT LINES", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0.8),
+             voz="Look at Africa's borders. So many of them are perfectly straight lines. Why?"),
+        dict(titulo="1884 – 1885", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
+             etiquetas=[dict(t="Berlin Conference", ll=(18, 8), c="gold", d=0.8)],
+             voz="Most were set by European powers in the 1880s and 1890s, after the Berlin Conference laid down the rules for claiming the continent.",
+             voz_tts="Most were set by European powers in the eighteen eighties and nineties, after the Berlin Conference laid down the rules for claiming the continent."),
+        dict(titulo="DRAWN ON MAPS", cam=(12, 20, 3600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
+             etiquetas=[dict(t="Sahara", ll=(8, 23), big=True, c="cream", size=60, d=0.8)],
+             voz="Diplomats in Europe often drew them on maps, along lines of latitude and longitude, through deserts they had barely explored."),
+        dict(titulo="22°N · 25°E", cam=(29, 25.5, 2200), prota=["EGY"], colores={"SDN": "violet", "LBY": "green"},
+             lineas=fronteras(("EGY", "SDN"), ("EGY", "LBY"), d=0.6, dur=1.4, w=7),
+             etiquetas=[dict(t="EGYPT", ll=(29.8, 26.5), big=True, c="white"),
+                        dict(t="SUDAN", ll=(30, 18.5), big=True, c="white"),
+                        dict(t="LIBYA", ll=(19.5, 27), big=True, c="white"),
+                        dict(t="22°N", ll=(33, 21.2), c="gold", d=1.4), dict(t="25°E", ll=(23.6, 24), c="gold", d=1.8)],
+             voz="Egypt's border with Sudan follows the twenty-second parallel. Its border with Libya follows the twenty-fifth meridian.",
+             sub="Egypt's border with Sudan follows the 22nd parallel. Its border with Libya follows the 25th meridian."),
+        dict(titulo="SPLIT PEOPLES", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0, dur=0.01, c="red"),
+             voz="Lines like these often split peoples apart, or forced rivals into the same country."),
+        dict(titulo="1964", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
+             etiquetas=[dict(t="OAU · Cairo", ll=(31, 30), c="gold", d=0.8)],
+             voz="So why not redraw them? In 1964, newly independent African states agreed to keep the borders they inherited, to avoid endless wars.",
+             voz_tts="So why not redraw them? In nineteen sixty-four, newly independent African states agreed to keep the borders they inherited, to avoid endless wars."),
+        dict(titulo="STILL HERE", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
+             voz="That's why the ruler lines are still on the map today."),
+        dict(titulo="FOLLOW", cam=(17, 8, 9200), lineas=fronteras(*RECTAS, d=0, dur=0.01), cta=True,
+             voz="Follow for more maps that explain the world."),
+    ],
+)
+
+# ---------------------------------------------------------------- 3 The Gambia
+_lat_s, _lat_n = ancho_lat("GMB", -16.3)
+_rio = dict(M.eje("GMB"))
+_lon10 = min(_rio, key=lambda x: abs(x + 15.0))
+_y10 = _rio[_lon10]
+gambia = dict(
+    id="gambia",
+    titulo_yt="Why is The Gambia so thin?",
+    portada=dict(l1="WHY SO", l2="THIN?", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"}),
+    escenas=[
+        dict(titulo="320 × 50 KM", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
+             medidas=[dict(a=(-16.82, 12.95), b=(-13.83, 12.95), t="~320 km", d=0.8),
+                      dict(a=(-16.3, _lat_s), b=(-16.3, _lat_n), t="≤ 50 km", d=2.4)],
+             etiquetas=[dict(t="SENEGAL", ll=(-15.2, 14.3), big=True, c="white")],
+             voz="The Gambia is about 320 kilometers long, but never more than about 50 kilometers wide. And it's almost completely surrounded by Senegal. Why?",
+             voz_tts="The Gambia is about three hundred twenty kilometers long, but never more than about fifty kilometers wide. And it's almost completely surrounded by Senegal. Why?"),
+        dict(titulo="A RIVER", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
+             rio=dict(region="GMB", c="cream", d=0.5),
+             etiquetas=[dict(t="Gambia River", ll=(-15.4, 13.75), c="cream", d=1.6)],
+             voz="Look closer, and you'll see the country is basically a river."),
+        dict(titulo="BRITAIN vs FRANCE", cam=(-15.0, 13.6, 1100), prota=["GMB"], colores={"SEN": "violet"},
+             rio=dict(region="GMB", c="cream", d=0),
+             etiquetas=[dict(t="British trade", ll=(-15.6, 13.0), c="signal", d=0.6),
+                        dict(t="French colony", ll=(-14.8, 14.6), c="violet", d=1.6)],
+             voz="In the 1800s, Britain controlled trade along the Gambia River, while France built a colony all around it."),
+        dict(titulo="1889", cam=(-15.0, 13.45, 300), prota=["GMB"], colores={"SEN": "violet"},
+             rio=dict(region="GMB", c="cream", d=0),
+             medidas=[dict(a=(_lon10, _y10), b=(_lon10, _y10 + 0.09), t="10 km", d=1.0),
+                      dict(a=(_lon10 + 0.7, _y10 - 0.09), b=(_lon10 + 0.7, _y10), t="10 km", d=1.8)],
+             voz="In 1889, the two powers settled it: Britain kept the river, plus about ten kilometers on each bank.",
+             voz_tts="In eighteen eighty-nine, the two powers settled it: Britain kept the river, plus about ten kilometers on each bank."),
+        dict(titulo="NEVER CHANGED", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
+             rio=dict(region="GMB", c="cream", d=0),
+             voz="The border was meant to be temporary. It has never changed."),
+        dict(titulo="RIVER = COUNTRY", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
+             rio=dict(region="GMB", c="cream", d=0),
+             voz="The river came first. The country was drawn around it."),
+        dict(titulo="FOLLOW", cam=(-15.2, 13.6, 900), prota=["GMB"], colores={"SEN": "blue"}, cta=True,
+             voz="Follow for more maps that explain the world."),
+    ],
+)
+
+# ---------------------------------------------------------------- 4 Lesotho
+lesotho = dict(
+    id="lesotho",
+    titulo_yt="Why is there a country inside South Africa?",
+    portada=dict(l1="A COUNTRY", l2="INSIDE?", cam=(26.5, -29.6, 1700), prota=["LSO"], colores={"ZAF": "blue"}),
+    escenas=[
+        dict(titulo="INSIDE?", cam=(25, -29.3, 2400), prota=["LSO"], colores={"ZAF": "blue"},
+             etiquetas=[dict(t="SOUTH AFRICA", ll=(23.5, -31), big=True, c="white", size=56),
+                        dict(t="LESOTHO", ll=(28.2, -28.4), c="signal", d=1.2)],
+             voz="There's a whole country inside South Africa. It's called Lesotho. Why does it exist?",
+             voz_tts="There's a whole country inside South Africa. It's called Lesootoo. Why does it exist?"),
+        dict(titulo="1 OF 3", cam=(27.5, -29.5, 1200), prota=["LSO"], colores={"ZAF": "blue"},
+             etiquetas=[dict(t="San Marino", ll=(27.5, -27.9), c="cream", d=1.4),
+                        dict(t="Vatican City", ll=(27.5, -31.1), c="cream", d=1.8)],
+             voz="It's one of only three countries completely surrounded by another, along with San Marino and Vatican City.",
+             voz_tts="It's one of only three countries completely surrounded by another, along with San Marino and Vatican City."),
+        dict(titulo="1,400 M", cam=(28.2, -29.6, 700), prota=["LSO"], colores={"ZAF": "blue"},
+             pines=[dict(t="Lowest point", ll=(27.6, -30.25), d=1.0)],
+             voz="And it's high. Its lowest point is about 1,400 meters above sea level, the highest low point of any country.",
+             voz_tts="And it's high. Its lowest point is about fourteen hundred meters above sea level, the highest low point of any country."),
+        dict(titulo="1820s", cam=(28.2, -29.6, 700), prota=["LSO"], colores={"ZAF": "blue"},
+             pines=[dict(t="Thaba Bosiu", ll=(27.67, -29.36), d=0.8)],
+             voz="In the 1820s, King Moshoeshoe the First gathered his people in these mountains, where they could defend themselves.",
+             voz_tts="In the eighteen twenties, King Moshweshwe the First gathered his people in these mountains, where they could defend themselves."),
+        dict(titulo="1868", cam=(27, -29.3, 1300), prota=["LSO"], colores={"ZAF": "blue"},
+             flechas=[dict(a=(25.3, -28.6), b=(27.0, -29.1), c="red", d=0.6)],
+             etiquetas=[dict(t="Boer settlers", ll=(25.1, -28.2), c="red", d=0.6),
+                        dict(t="Basutoland", ll=(28.6, -30.6), c="gold", d=2.6)],
+             voz="Boer settlers took the fertile lowlands, so he asked Britain for protection. In 1868, it became the British protectorate of Basutoland.",
+             voz_tts="Boer settlers took the fertile lowlands, so he asked Britain for protection. In eighteen sixty-eight, it became the British protectorate of Basutoland."),
+        dict(titulo="1910", cam=(25, -29.3, 2400), prota=["LSO"], colores={"ZAF": "violet"},
+             etiquetas=[dict(t="Union of South Africa", ll=(23.5, -31), c="violet", d=0.6)],
+             voz="When South Africa was formed in 1910, Britain kept Basutoland separate.",
+             voz_tts="When South Africa was formed in nineteen ten, Britain kept Basutoland separate."),
+        dict(titulo="1966", cam=(27.5, -29.5, 1200), prota=["LSO"], colores={"ZAF": "blue"},
+             etiquetas=[dict(t="LESOTHO", ll=(28.2, -28.4), c="signal", d=0.6)],
+             voz="And in 1966, it became independent, as Lesotho: a mountain kingdom with a border all the way around it.",
+             voz_tts="And in nineteen sixty-six, it became independent, as Lesootoo: a mountain kingdom with a border all the way around it."),
+        dict(titulo="FOLLOW", cam=(25, -29.3, 2600), prota=["LSO"], colores={"ZAF": "blue"}, cta=True,
+             voz="Follow for more maps that explain the world."),
+    ],
+)
+
+# ---------------------------------------------------------------- 5 Ceuta & Melilla
+CEUTA, MELILLA = (-5.31, 35.89), (-2.94, 35.29)
+ceuta = dict(
+    id="ceuta_melilla",
+    titulo_yt="Why does Spain own two cities in Africa?",
+    portada=dict(l1="SPAIN IN", l2="AFRICA?", cam=(-4.3, 36.6, 1000), colores={ESP_MAIN: "blue", "MAR": "green"},
+                 puntos=[CEUTA, MELILLA]),
+    escenas=[
+        dict(titulo="SPAIN IN AFRICA?", cam=(-4.6, 36.6, 1100), colores={ESP_MAIN: "blue", "MAR": "green"},
+             puntos=[dict(ll=CEUTA, d=0.8), dict(ll=MELILLA, d=1.2)],
+             etiquetas=[dict(t="SPAIN", ll=(-4.2, 38.3), big=True, c="white"),
+                        dict(t="MOROCCO", ll=(-5.4, 34.2), big=True, c="white"),
+                        dict(t="Ceuta", ll=(-5.9, 36.25), c="signal", d=1.0),
+                        dict(t="Melilla", ll=(-2.4, 35.75), c="signal", d=1.4)],
+             voz="Spain has two cities on the coast of Africa, Ceuta and Melilla, right on Morocco's border. Why?",
+             voz_tts="Spain has two cities on the coast of Africa, Say-oota and Meh-lee-ya, right on Morocco's border. Why?"),
+        dict(titulo="1497", cam=(-3.4, 36.2, 700), colores={ESP_MAIN: "blue", "MAR": "green"},
+             puntos=[dict(ll=MELILLA, d=0)],
+             flechas=[dict(a=(-4.4, 36.7), b=(-3.05, 35.4), c="gold", d=0.6)],
+             etiquetas=[dict(t="Castile", ll=(-4.5, 37.1), c="gold", d=0.6)],
+             voz="Melilla was taken by Castile in 1497, five years after Columbus reached the Americas.",
+             voz_tts="Meh-lee-ya was taken by Castile in fourteen ninety-seven, five years after Columbus reached the Americas."),
+        dict(titulo="1415", cam=(-7, 37.3, 1100), colores={"PRT": "green", ESP_MAIN: "blue", "MAR": "grey"},
+             puntos=[dict(ll=CEUTA, d=0)],
+             flechas=[dict(a=(-8.6, 38.6), b=(-5.45, 35.98), c="green", d=0.6)],
+             etiquetas=[dict(t="Portugal", ll=(-8.6, 39.4), c="green", d=0.6)],
+             voz="Ceuta was conquered by Portugal in 1415. But from 1580, Spain and Portugal shared the same king.",
+             voz_tts="Say-oota was conquered by Portugal in fourteen fifteen. But from fifteen eighty, Spain and Portugal shared the same king."),
+        dict(titulo="1668", cam=(-5.3, 36.2, 600), colores={ESP_MAIN: "blue", "MAR": "grey"},
+             puntos=[dict(ll=CEUTA, d=0)],
+             etiquetas=[dict(t="Stays Spanish", ll=(-5.3, 36.55), c="blue", d=0.8)],
+             voz="When Portugal broke away in 1640, Ceuta stayed with Spain, and in 1668 Portugal accepted it.",
+             voz_tts="When Portugal broke away in sixteen forty, Say-oota stayed with Spain, and in sixteen sixty-eight Portugal accepted it."),
+        dict(titulo="1912", cam=(-5.5, 33, 1500), colores={"MAR": "violet", ESP_MAIN: "blue"},
+             puntos=[dict(ll=CEUTA, d=0), dict(ll=MELILLA, d=0)],
+             etiquetas=[dict(t="Spanish & French protectorates", ll=(-6, 32), c="violet", d=0.8)],
+             voz="Both were Spanish for centuries before Spain and France split Morocco into protectorates in 1912.",
+             voz_tts="Both were Spanish for centuries before Spain and France split Morocco into protectorates in nineteen twelve."),
+        dict(titulo="1956", cam=(-5.5, 33, 1500), colores={"MAR": "green", ESP_MAIN: "blue"},
+             puntos=[dict(ll=CEUTA, d=0), dict(ll=MELILLA, d=0)],
+             etiquetas=[dict(t="MOROCCO", ll=(-6, 32.4), big=True, c="white"), dict(t="Still claims them", ll=(-6, 31.2), c="green", d=1.6)],
+             voz="When Morocco became independent in 1956, the two cities stayed Spanish. Morocco still claims them.",
+             voz_tts="When Morocco became independent in nineteen fifty-six, the two cities stayed Spanish. Morocco still claims them."),
+        dict(titulo="EU IN AFRICA", cam=(-4.2, 35.7, 700), colores={ESP_MAIN: "blue", "MAR": "green"},
+             puntos=[dict(ll=CEUTA, d=0), dict(ll=MELILLA, d=0)],
+             etiquetas=[dict(t="EU land border", ll=(-5.6, 35.45), c="blue", d=0.8), dict(t="EU land border", ll=(-2.6, 34.9), c="blue", d=1.2)],
+             voz="Today, they're the European Union's only land borders in Africa."),
+        dict(titulo="FOLLOW", cam=(-4.6, 36.6, 1200), colores={ESP_MAIN: "blue", "MAR": "green"}, cta=True,
+             puntos=[dict(ll=CEUTA, d=0), dict(ll=MELILLA, d=0)],
+             voz="Follow for more maps that explain the world."),
+    ],
+)
+
+VIDEOS = [kaliningrad, africa, gambia, lesotho, ceuta]
+
+if __name__ == "__main__":
+    elegidos = [v for v in VIDEOS if len(sys.argv) < 2 or v["id"] in sys.argv[1:]]
+    M.producir_todos(elegidos)

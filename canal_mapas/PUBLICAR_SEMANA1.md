@@ -1,0 +1,86 @@
+# Semana 1 — 5 Shorts listos para subir
+
+Igual que con Chile: subir desde Studio, **No es para niños**, Educación, idioma inglés, **no subir .srt**.
+Programar a las **12:00 de Argentina** (15:00 UTC).
+
+| Día | Archivo | Lista de reproducción |
+|---|---|---|
+| Lunes | `salida/kaliningrad.mp4` | Strange Borders + Quick Map Facts |
+| Martes | `salida/africa_borders.mp4` | Strange Borders + Quick Map Facts |
+| Miércoles | `salida/gambia.mp4` | Why Is It Shaped Like That? + Quick Map Facts |
+| Jueves | `salida/lesotho.mp4` | Strange Borders + Quick Map Facts |
+| Viernes | `salida/ceuta_melilla.mp4` | Strange Borders + Quick Map Facts |
+
+---
+
+## Lunes — Kaliningrad
+**Título:** `Why does Russia own a piece of the EU?`
+**Descripción:**
+```
+Kaliningrad sits between Poland and Lithuania, hundreds of kilometers from the rest of Russia. Until 1945 it was Königsberg, in German East Prussia; the Potsdam Conference gave it to the USSR, and when Lithuania became independent in 1991 it was cut off.
+
+Sources: Potsdam Agreement (1945); Encyclopaedia Britannica, "Kaliningrad".
+Map data: Natural Earth (public domain). Narration: AI voice.
+
+#geography #history #maps #shorts
+```
+**Etiquetas:** `kaliningrad, russia, exclave, königsberg, east prussia, baltic, geography, maps, history`
+
+## Martes — African borders
+**Título:** `Why are so many African borders straight?`
+**Descripción:**
+```
+Many of Africa's borders were set by European powers in the 1880s–1890s, after the Berlin Conference, often along lines of latitude and longitude. Egypt–Sudan follows 22°N; Egypt–Libya follows 25°E. In 1964 the Organization of African Unity agreed to keep the borders inherited at independence.
+
+Sources: OAU Resolution AHG/Res. 16(I), Cairo, 1964; Anglo-Egyptian Agreement (1899).
+Map data: Natural Earth (public domain). Narration: AI voice.
+
+#geography #history #maps #shorts
+```
+**Etiquetas:** `africa borders, straight borders, berlin conference, colonialism, egypt sudan border, geography, maps, history`
+
+## Miércoles — The Gambia
+**Título:** `Why is The Gambia so thin?`
+**Descripción:**
+```
+The Gambia is about 320 km long but never more than ~50 km wide, and almost entirely surrounded by Senegal. In 1889 Britain and France agreed that Britain would keep the Gambia River plus about 10 km on each bank. The "temporary" border never changed.
+
+Sources: Anglo-French Convention of 10 August 1889; The Gambia–Senegal border.
+Map data: Natural Earth (public domain). Narration: AI voice.
+
+#geography #history #maps #shorts
+```
+**Etiquetas:** `the gambia, gambia, senegal, gambia river, borders, africa, geography, maps, history`
+
+## Jueves — Lesotho
+**Título:** `Why is there a country inside South Africa?`
+**Descripción:**
+```
+Lesotho is one of only three countries completely surrounded by another (with San Marino and Vatican City), and its lowest point, about 1,400 m, is the highest low point of any country. Moshoeshoe I gathered the Basotho in these mountains; it became the British protectorate of Basutoland in 1868 and independent Lesotho in 1966.
+
+Sources: Encyclopaedia Britannica, "Lesotho"; Geography of Lesotho.
+Map data: Natural Earth (public domain). Narration: AI voice.
+
+#geography #history #maps #shorts
+```
+**Etiquetas:** `lesotho, south africa, enclave, basutoland, moshoeshoe, mountain kingdom, geography, maps, history`
+
+## Viernes — Ceuta & Melilla
+**Título:** `Why does Spain own two cities in Africa?`
+**Descripción:**
+```
+Melilla was taken by Castile in 1497; Ceuta, Portuguese since 1415, stayed with Spain after 1640 and Portugal accepted it in 1668. Both were Spanish long before the 1912 protectorates over Morocco, and stayed Spanish when Morocco became independent in 1956. Morocco still claims them.
+
+Sources: Treaty of Lisbon (1668); Encyclopaedia Britannica, "Ceuta" and "Melilla".
+Map data: Natural Earth (public domain). Narration: AI voice.
+
+#geography #history #maps #shorts
+```
+**Etiquetas:** `ceuta, melilla, spain, morocco, spain in africa, exclave, geography, maps, history`
+
+---
+
+**Notas:**
+- Ceuta y Melilla son muy chicas para el mapa base, así que aparecen como puntos.
+- "Kaliningrad ~370 km": es la distancia aproximada, en línea recta, hasta la frontera rusa del otro lado de Lituania y Letonia.
+- En Gambia, el ancho del mapa es una simplificación: el dato real es el tratado (10 km por orilla).

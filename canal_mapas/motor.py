@@ -1,0 +1,382 @@
+"""
+Shapeography Shorts engine: a script (list of scenes) -> vertical MP4 with real
+maps, animated camera, voice, music, captions and a cover frame.
+
+Scene keys:
+  voz, sub, titulo, cam=(lon, lat, width_km)
+  prota=[region keys]            protagonist(s), Signal orange + glow
+  colores={region key: color}    secondary fills
+  etiquetas=[dict(t, ll, c, d, big)]       pill labels (or big map text if big=True)
+  lineas=[dict(pts, c, d, dur, w, dash)]   lines drawn progressively
+  flechas=[dict(a, b, c, d)]
+  medidas=[dict(a, b, t, d)]               gold ruler with a label
+  pines=[dict(t, ll, d)]
+  puntos=[dict(ll, d)]                     glowing dots (places too small for the map)
+  rio=dict(region, c, d)                   midline of an elongated country (e.g. The Gambia)
+  cta=True                                 subscribe button
+Region key: "ISO3" or "ISO3@lon0,lat0,lon1,lat1" (only rings inside that box).
+Colors: names in COLORES or "#rrggbb".
+"""
+import math
+import os
+import subprocess
+from multiprocessing import Pool
+
+import cairo
+import numpy as np
+
+import piloto_chile as B  # base drawing helpers, geo data, audio
+
+W, H, FPS, SR = B.W, B.H, B.FPS, B.SR
+SALIDA = B.SALIDA
+COLORES = {
+    "signal": B.CHILE, "gold": B.GOLD, "blue": B.ARG, "green": B.PERU, "violet": B.BOLIVIA,
+    "cream": B.hx("#F2D9B3"), "red": B.hx("#FF4D5E"), "white": B.WHITE, "grey": B.hx("#55697d"),
+}
+PORTADA_S = 0.5
+
+
+def col(c, a=None):
+    v = COLORES.get(c) if isinstance(c, str) and not c.startswith("#") else (B.hx(c) if isinstance(c, str) else c)
+    return v if a is None else (*v[:3], a)
+
+
+_cache_regiones = {}
+
+
+def region(key):
+    if key in _cache_regiones:
+        return _cache_regiones[key]
+    a3, _, caja = key.partition("@")
+    rings = B.PAISES[a3]["rings"]
+    if caja:
+        x0, y0, x1, y1 = map(float, caja.split(","))
+        rings = [r for r in rings if x0 <= r[:, 0].mean() <= x1 and y0 <= r[:, 1].mean() <= y1]
+    _cache_regiones[key] = rings
+    return rings
+
+
+def eje(key, paso=0.04):
+    """Midline of an elongated country, west to east (its river, for The Gambia)."""
+    pts = np.concatenate(region(key))
+    x0, x1 = pts[:, 0].min() + 0.03, pts[:, 0].max() - 0.03
+    out = []
+    x = x0
+    while x <= x1:
+        m = np.abs(pts[:, 0] - x) < paso
+        if m.sum() >= 2:
+            out.append((x, (pts[m][:, 1].min() + pts[m][:, 1].max()) / 2))
+        x += paso
+    ys = np.array([p[1] for p in out])
+    ys = np.convolve(np.pad(ys, 3, mode="edge"), np.ones(7) / 7, mode="valid")
+    return [(p[0], y) for p, y in zip(out, ys)]
+
+
+def rellenar(ctx, cam, key, color, borde=(1, 1, 1, 0.35)):
+    ctx.new_path()
+    B.ruta_anillos(ctx, cam, region(key))
+    ctx.set_source_rgba(*color)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(*borde)
+    ctx.set_line_width(1.3)
+    ctx.stroke()
+
+
+def brillo(ctx, cam, key, a):
+    for w, k in ((24, 0.10), (12, 0.18), (5, 0.35)):
+        ctx.new_path()
+        B.ruta_anillos(ctx, cam, region(key))
+        ctx.set_source_rgba(*B.CHILE[:3], k * a)
+        ctx.set_line_width(w)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke()
+
+
+def linea(ctx, cam, pts, color, prog, w=6, dash=None):
+    xy = [cam.xy(*p) for p in pts]
+    # progressive by length
+    seg = [math.dist(xy[i], xy[i + 1]) for i in range(len(xy) - 1)]
+    total = sum(seg) or 1
+    objetivo = total * prog
+    ctx.new_path()
+    ctx.move_to(*xy[0])
+    acum = 0
+    for i, s in enumerate(seg):
+        if acum + s >= objetivo:
+            f = (objetivo - acum) / s if s else 0
+            ctx.line_to(xy[i][0] + (xy[i + 1][0] - xy[i][0]) * f, xy[i][1] + (xy[i + 1][1] - xy[i][1]) * f)
+            break
+        ctx.line_to(*xy[i + 1])
+        acum += s
+    if dash:
+        ctx.set_dash(dash)
+    for ww, a in ((w * 3, 0.18), (w, 1.0)):
+        ctx.set_source_rgba(*color[:3], color[3] * a)
+        ctx.set_line_width(ww)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke_preserve()
+    ctx.new_path()
+    ctx.set_dash([])
+
+
+def medida(ctx, cam, a, b, texto, prog, alpha):
+    (x0, y0), (x1, y1) = cam.xy(*a), cam.xy(*b)
+    xk, yk = x0 + (x1 - x0) * prog, y0 + (y1 - y0) * prog
+    ctx.set_source_rgba(*B.GOLD[:3], alpha)
+    ctx.set_line_width(6)
+    ctx.new_path()
+    ctx.move_to(x0, y0)
+    ctx.line_to(xk, yk)
+    ang = math.atan2(y1 - y0, x1 - x0) + math.pi / 2
+    for (x, y) in ((x0, y0), (xk, yk)):
+        ctx.move_to(x - 16 * math.cos(ang), y - 16 * math.sin(ang))
+        ctx.line_to(x + 16 * math.cos(ang), y + 16 * math.sin(ang))
+    ctx.stroke()
+    if prog > 0.95:
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        B.etiqueta(ctx, texto, mx + 70 * math.cos(ang), my + 70 * math.sin(ang), B.GOLD, alpha, 34)
+
+
+def punto(ctx, x, y, t, a):
+    for r, k in ((26, 0.15), (16, 0.3)):
+        ctx.new_path()
+        ctx.arc(x, y, r * (1 + 0.15 * math.sin(t * 5)), 0, 2 * math.pi)
+        ctx.set_source_rgba(*B.CHILE[:3], k * a)
+        ctx.fill()
+    ctx.new_path()
+    ctx.arc(x, y, 9, 0, 2 * math.pi)
+    ctx.set_source_rgba(*B.CHILE[:3], a)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(1, 1, 1, a)
+    ctx.set_line_width(2.5)
+    ctx.stroke()
+
+
+def pin(ctx, x, y, t, a):
+    r = 18
+    y -= 40 * (1 - a)
+    ctx.new_path()
+    ctx.arc(x, y - 2.2 * r, r, math.radians(140), math.radians(40))
+    ctx.line_to(x, y)
+    ctx.close_path()
+    ctx.set_source_rgba(*B.GOLD[:3], a)
+    ctx.fill()
+    ctx.new_path()
+    ctx.arc(x, y - 2.2 * r, r * 0.4, 0, 2 * math.pi)
+    ctx.set_source_rgba(0.04, 0.06, 0.1, a)
+    ctx.fill()
+
+
+# ------------------------------------------------------------------ frame
+def titulo(ctx, txt, alpha, ta, color=B.WHITE):
+    ctx.save()
+    esc = 0.85 + 0.15 * B.ease_back(ta / 0.4)
+    ctx.translate(W / 2, 450)
+    ctx.scale(esc, esc)
+    ctx.select_font_face(B.FONT_TITLE)
+    ctx.set_font_size(140)
+    tam = 140 * min(1.0, 780 / max(ctx.text_extents(txt).width, 1))
+    B.texto(ctx, txt, 0, 0, tam, color, borde=14, alpha=alpha)
+    ctx.restore()
+
+
+def mapa_base(ctx, cam, prota, colores, a_esc):
+    B.fondo(ctx, cam)
+    B.mundo(ctx, cam)
+    for key, c in colores.items():
+        rellenar(ctx, cam, key, col(c, 0.6 * a_esc + 0.15))
+    for key in prota:
+        rellenar(ctx, cam, key, B.CHILE, (1, 1, 1, 0.6))
+        brillo(ctx, cam, key, 0.6 + 0.4 * a_esc)
+
+
+def dibujar(ctx, t, escenas, total):
+    i = max(k for k, e in enumerate(escenas) if e["ini"] <= t or k == 0)
+    e = escenas[i]
+    ta = t - e["ini"]
+    prev = escenas[i - 1]["cam"] if i > 0 else e["cam"]
+    cam = B.interp_cam(prev, e["cam"], ta / 1.3)
+    aparece = lambda d, dur=0.45: B.suave((ta - d) / dur)  # noqa: E731
+
+    mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), aparece(0.1, 0.5))
+    if e.get("rio"):
+        r = e["rio"]
+        linea(ctx, cam, eje(r["region"]), col(r.get("c", "blue")), aparece(r.get("d", 0.4), 1.6), w=5)
+    for ln in e.get("lineas", []):
+        p = aparece(ln.get("d", 0.6), ln.get("dur", 1.5))
+        if p > 0:
+            linea(ctx, cam, ln["pts"], col(ln.get("c", "gold")), p, ln.get("w", 6), ln.get("dash"))
+    for m in e.get("medidas", []):
+        p = aparece(m.get("d", 0.6), 1.4)
+        if p > 0:
+            medida(ctx, cam, m["a"], m["b"], m["t"], p, 1.0)
+    for f in e.get("flechas", []):
+        a = aparece(f.get("d", 0.8), 0.6)
+        if a > 0:
+            (x0, y0), (x1, y1) = cam.xy(*f["a"]), cam.xy(*f["b"])
+            B.flecha(ctx, x0, y0, x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, col(f.get("c", "gold")), a, 9)
+    for p in e.get("puntos", []):
+        a = aparece(p.get("d", 0.3))
+        if a > 0:
+            punto(ctx, *cam.xy(*p["ll"]), t, a)
+    for p in e.get("pines", []):
+        a = aparece(p.get("d", 0.6), 0.4)
+        if a > 0:
+            x, y = cam.xy(*p["ll"])
+            pin(ctx, x, y, t, a)
+            if p.get("t"):
+                B.etiqueta(ctx, p["t"], x, y - 100, B.GOLD, a, 32)
+    for et in e.get("etiquetas", []):
+        a = aparece(et.get("d", 0.5))
+        if a <= 0:
+            continue
+        x, y = cam.xy(*et["ll"])
+        if et.get("big"):
+            B.texto(ctx, et["t"], x, y, et.get("size", 54), col(et.get("c", "white")), borde=7, alpha=a * 0.95)
+        else:
+            B.etiqueta(ctx, et["t"], x, y, col(et.get("c", "gold")), a, et.get("size", 34))
+
+    fin = 1 - B.suave((ta - e["dur"] + 0.2) / 0.3) if i + 1 < len(escenas) else 1
+    titulo(ctx, e["titulo"], B.suave(ta / 0.35) * fin, ta, col(e.get("tc", "white")))
+    if e.get("cta"):
+        a = aparece(0.3, 0.4)
+        ctx.new_path()
+        B.redondeado(ctx, W / 2 - 340, H * 0.54 - 70, 600, 140, 70)
+        ctx.set_source_rgba(0.9, 0.1, 0.15, a)
+        ctx.fill()
+        B.texto(ctx, "SUBSCRIBE", W / 2 - 40, H * 0.54, 84, B.WHITE, alpha=a)
+    ctx.set_source_rgba(0, 0, 0, 0.5)
+    ctx.rectangle(0, 0, W, 12)
+    ctx.fill()
+    ctx.set_source_rgba(*B.GOLD)
+    ctx.rectangle(0, 0, W * t / total, 12)
+    ctx.fill()
+
+
+def portada(ctx, v):
+    p = v["portada"]
+    cam = B.Camara(*p["cam"])
+    mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0)
+    for pt in p.get("puntos", []):
+        punto(ctx, *cam.xy(*pt), 0, 1)
+    for m in p.get("medidas", []):
+        medida(ctx, cam, m["a"], m["b"], m["t"], 1.0, 1.0)
+    for ln in p.get("lineas", []):
+        linea(ctx, cam, ln["pts"], col(ln.get("c", "gold")), 1.0, ln.get("w", 6))
+    ctx.set_source_rgba(0, 0, 0, 0.35)
+    ctx.rectangle(0, 350, W, 420)
+    ctx.fill()
+    for txt, y, tam, c in ((p["l1"], 460, 130, B.WHITE), (p["l2"], 640, 170, B.CHILE)):
+        ctx.select_font_face(B.FONT_TITLE)
+        ctx.set_font_size(tam)
+        tam = tam * min(1.0, 860 / max(ctx.text_extents(txt).width, 1))
+        B.texto(ctx, txt, W / 2, y, tam, c, borde=16)
+
+
+# ------------------------------------------------------------------ build
+def preparar_voces(v):
+    tmp = os.path.join(SALIDA, "tmp", v["id"])
+    os.makedirs(tmp, exist_ok=True)
+    for i, e in enumerate(v["escenas"]):
+        B.tts_en(e.get("voz_tts", e["voz"]), os.path.join(tmp, f"voz_{i:02d}.wav"))
+
+
+def producir(v):
+    tmp = os.path.join(SALIDA, "tmp", v["id"])
+    t, pistas = 0.4 + PORTADA_S, []
+    for i, e in enumerate(v["escenas"]):
+        a = B.tts_en(e.get("voz_tts", e["voz"]), os.path.join(tmp, f"voz_{i:02d}.wav"))
+        pistas.append((t, len(a) / SR, a))
+        t += len(a) / SR + 0.35
+    total = t + 0.6
+    n = int(total * SR)
+    voz, sfx = np.zeros(n, np.float32), np.zeros(n, np.float32)
+    rng = np.random.default_rng(len(v["id"]))
+    for i, (ini, dur, a) in enumerate(pistas):
+        p = int(ini * SR)
+        voz[p:p + len(a)] += a[: n - p]
+        if i:
+            w = B.P.whoosh(rng)
+            q = max(p - int(0.2 * SR), 0)
+            sfx[q:q + len(w)] += w[: n - q]
+    voz /= np.max(np.abs(voz)) + 1e-6
+    env = np.convolve(np.abs(voz), np.ones(int(0.15 * SR)) / int(0.15 * SR), mode="same")
+    mus = B.P.musica(total, sum(map(ord, v["id"])) % 50) * 0.16 * (1 - 0.5 * np.clip(env * 8, 0, 1))
+    mezcla = voz * 0.92 + mus + sfx * 0.35
+    mezcla /= max(1.0, np.max(np.abs(mezcla)) / 0.98)
+    ruta_audio = os.path.join(tmp, "audio.wav")
+    B.P.guardar_wav(ruta_audio, mezcla)
+
+    escenas, subs = [], []
+    for i, (e, (ini, dur, _)) in enumerate(zip(v["escenas"], pistas)):
+        vis_ini = PORTADA_S if i == 0 else ini - 0.2
+        vis_fin = pistas[i + 1][0] - 0.2 if i + 1 < len(pistas) else total
+        escenas.append({**e, "ini": vis_ini, "dur": vis_fin - vis_ini})
+        palabras = e.get("sub", e["voz"]).split(" ")
+        grupos = [" ".join(palabras[k:k + 3]) for k in range(0, len(palabras), 3)]
+        tot = sum(len(g) + 2 for g in grupos)
+        tt = ini
+        for g in grupos:
+            d = dur * (len(g) + 2) / tot
+            subs.append((tt, tt + d, g))
+            tt += d
+
+    out = os.path.join(SALIDA, f"{v['id']}.mp4")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
+           "-r", str(FPS), "-i", "-", "-i", ruta_audio, "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+           "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000",
+           "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out]
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    ctx = cairo.Context(surf)
+    portada(ctx, v)
+    surf.write_to_png(os.path.join(SALIDA, f"{v['id']}_portada.png"))
+    if os.environ.get("SOLO_FRAMES"):
+        for s in os.environ["SOLO_FRAMES"].split(","):
+            tt = float(s)
+            if tt < PORTADA_S:
+                portada(ctx, v)
+            else:
+                dibujar(ctx, tt, escenas, total)
+                B.subtitulos(ctx, tt, subs)
+            surf.write_to_png(os.path.join(tmp, f"frame_{s}.png"))
+        return v["id"], round(total, 1), [(e["titulo"], round(e["ini"], 1)) for e in escenas]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for f in range(int(total * FPS)):
+        tt = f / FPS
+        if tt < PORTADA_S:
+            portada(ctx, v)
+        else:
+            dibujar(ctx, tt, escenas, total)
+            B.subtitulos(ctx, tt, subs)
+        surf.flush()
+        proc.stdin.write(bytes(surf.get_data()))
+    proc.stdin.close()
+    proc.wait()
+    return v["id"], round(total, 1), None
+
+
+def producir_todos(videos, procesos=4):
+    for v in videos:
+        preparar_voces(v)
+    with Pool(procesos) as pool:
+        for r in pool.imap_unordered(producir, videos):
+            print("listo:", *r, flush=True)
+
+
+def frontera_comun(a, b, tol=0.03):
+    """Shared border between two countries, taken from the map data (list of polylines)."""
+    ra = max(region(a), key=len)
+    pb = np.concatenate(region(b))
+    d = np.min(np.hypot(ra[:, None, 0] - pb[None, :, 0], ra[:, None, 1] - pb[None, :, 1]), axis=1)
+    cerca = d < tol
+    tramos, actual = [], []
+    for p, c in zip(ra, cerca):
+        if c:
+            actual.append((float(p[0]), float(p[1])))
+        elif actual:
+            tramos.append(actual)
+            actual = []
+    if actual:
+        tramos.append(actual)
+    return [t for t in tramos if len(t) >= 2]

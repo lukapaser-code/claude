@@ -89,7 +89,7 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
 - Subtítulos grandes en Barlow: blanco, y la segunda línea en dorado.
 - **Zona segura de Shorts** (medida en iPhone): nada importante en los 340 px de arriba, en los 420 px de abajo,
   en los 100 px de cada costado (el celular recorta) ni a la derecha de x=850 entre y=860 e y=1500 (botones).
-  Títulos centrados en y≈450, máximo 780 px de ancho; subtítulos centrados en x=470, y≈1270, máximo 680 px.
+  Títulos centrados en y≈450, máximo 780 px de ancho; subtítulos en su propia franja: última línea en y=1440, centrados en x=470, máximo 680 px, 3 palabras, fondo oscuro.
   Revisar con `python zona_segura.py frame.png salida.png`.
 - Barra de progreso dorada arriba. Sin etiqueta de canal (la tapa la barra de YouTube).
 

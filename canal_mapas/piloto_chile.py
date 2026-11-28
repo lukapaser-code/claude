@@ -594,7 +594,7 @@ def subtitulos(ctx, t, subs):
     edad = t - act[0]
     s = act[2].upper()
     ctx.select_font_face(FONT_UI, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
-    ctx.set_font_size(64)
+    ctx.set_font_size(60)
     # wrap into max 2 lines
     palabras, lineas, cur = s.split(" "), [], ""
     for p in palabras:
@@ -605,13 +605,21 @@ def subtitulos(ctx, t, subs):
         else:
             cur = prueba
     lineas.append(cur)
-    esc = 0.9 + 0.1 * ease_back(edad / 0.15)
-    y0 = H * 0.66
+    esc = 0.92 + 0.08 * ease_back(edad / 0.15)
+    # own band just above YouTube's bottom overlay (which starts at y=1500), with a dark backdrop
+    alto_l = 74
+    y_ult = 1440
+    y0 = y_ult - (len(lineas) - 1) * alto_l
+    ancho = max(ctx.text_extents(l).width for l in lineas)
+    ctx.new_path()
+    redondeado(ctx, 470 - ancho / 2 - 28, y0 - 50, ancho + 56, alto_l * (len(lineas) - 1) + 100, 24)
+    ctx.set_source_rgba(0.02, 0.05, 0.09, 0.72)
+    ctx.fill()
     for k, l in enumerate(lineas):
         ctx.save()
-        ctx.translate(470, y0 + k * 78)
+        ctx.translate(470, y0 + k * alto_l)
         ctx.scale(esc, esc)
-        texto(ctx, l, 0, 0, 64, WHITE if k == 0 else GOLD, fuente=FONT_UI, borde=10, negrita=True)
+        texto(ctx, l, 0, 0, 60, WHITE if k == 0 else GOLD, fuente=FONT_UI, borde=6, negrita=True)
         ctx.restore()
 
 
@@ -697,7 +705,7 @@ def main():
         vis_fin = pistas[i + 1][0] - 0.2 if i + 1 < len(pistas) else total
         escenas.append({**e, "ini": vis_ini, "dur": vis_fin - vis_ini})
         palabras = e["sub"].split(" ")
-        grupos = [" ".join(palabras[k:k + 4]) for k in range(0, len(palabras), 4)]
+        grupos = [" ".join(palabras[k:k + 3]) for k in range(0, len(palabras), 3)]
         tot = sum(len(g) + 2 for g in grupos)
         tt = ini
         for g in grupos:

@@ -21,14 +21,15 @@ import requests
 
 API_KEY = os.environ.get("YOUTUBE_API_KEY")
 BASE = "https://www.googleapis.com/youtube/v3"
-SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "investigacion")
+SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "investigacion", os.environ.get("ESTUDIO", ""))
 
 DIAS_BUSQUEDA = 14        # videos publicados en esta ventana para descubrir canales
 CANALES_POR_NICHO = 12    # canales a estudiar por nicho
 VIDEOS_POR_CANAL = 30     # ultimas subidas para calcular la mediana
 EDAD_MINIMA_H = 48        # videos mas nuevos no se comparan (todavia no maduraron)
-IDIOMA = "es"
-NICHOS = {
+IDIOMA = os.environ.get("IDIOMA", "es")
+NICHOS_JSON = os.environ.get("NICHOS")  # ej: '{"historia": ["history explained"]}'
+NICHOS = json.loads(NICHOS_JSON) if NICHOS_JSON else {
     "gta6": ["GTA 6", "GTA VI español"],
     "minecraft": ["Minecraft"],
     "fortnite": ["Fortnite"],
@@ -90,7 +91,7 @@ def main():
             ids = [it["id"]["videoId"] for it in res.get("items", []) if "videoId" in it.get("id", {})]
             for vid, v in detalles(ids).items():
                 titulo = v["snippet"]["title"] + " " + v["snippet"].get("description", "")[:200]
-                if v["snippet"].get("defaultAudioLanguage", "es")[:2] not in ("es", "") and not re.search(r"[áéíóúñ¿¡]", titulo):
+                if IDIOMA == "es" and v["snippet"].get("defaultAudioLanguage", "es")[:2] not in ("es", "") and not re.search(r"[áéíóúñ¿¡]", titulo):
                     continue  # descartar canales que no son en espanol
                 vistos[v["snippet"]["channelId"]] += int(v.get("statistics", {}).get("viewCount", 0))
         top = sorted(vistos, key=vistos.get, reverse=True)[:CANALES_POR_NICHO]

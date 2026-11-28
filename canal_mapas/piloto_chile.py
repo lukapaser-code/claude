@@ -485,7 +485,7 @@ def dibujar(ctx, t, escenas, total):
             ctx.line_to(xb + 18, yy)
             ctx.stroke()
         km = int(round(4300 * k / 10) * 10)
-        texto(ctx, f"{km:,} km", xb - 20, min(yk, H * 0.72), 50, GOLD, ancla="r", borde=6)
+        texto(ctx, f"{km:,} km", xb - 20, min(max(yk, 640), H * 0.72), 50, GOLD, ancla="r", borde=6)
         if ta > 3.2:
             # average width bracket at ~30S
             a = suave((ta - 3.2) / 0.6)
@@ -613,6 +613,37 @@ def subtitulos(ctx, t, subs):
         ctx.restore()
 
 
+PORTADA_S = 0.5  # first half second = cover frame (YouTube uses it as the Short thumbnail)
+
+
+def portada(ctx, escenas, total):
+    e = escenas[0]
+    cam = Camara(*e["cam"])
+    fondo(ctx, cam)
+    mundo(ctx, cam, excepto=("CHL",))
+    pintar_pais(ctx, cam, "CHL", CHILE, borde=(1, 1, 1, 0.6), ancho=1.2, rings=CHL)
+    glow_chile(ctx, cam, 1.0)
+    xb, _ = cam.xy(-76.5, 0)
+    _, yn = cam.xy(0, LAT_N)
+    _, ys = cam.xy(0, LAT_S)
+    ctx.new_path()
+    ctx.move_to(xb, yn)
+    ctx.line_to(xb, ys)
+    for yy in (yn, ys):
+        ctx.move_to(xb - 18, yy)
+        ctx.line_to(xb + 18, yy)
+    ctx.set_source_rgba(*GOLD)
+    ctx.set_line_width(7)
+    ctx.stroke()
+    texto(ctx, "4,300 km", xb - 20, (yn + ys) / 2, 64, GOLD, ancla="r", borde=8)
+    ctx.set_source_rgba(0, 0, 0, 0.35)
+    ctx.rectangle(0, 170, W, 420)
+    ctx.fill()
+    texto(ctx, "WHY IS CHILE", W / 2, 290, 150, WHITE, borde=16)
+    texto(ctx, "SO LONG?", W / 2, 470, 190, CHILE, borde=16)
+    etiqueta(ctx, CANAL, W / 2, 110, (1, 1, 1, 1), 0.9, 36)
+
+
 # ------------------------------------------------------------------ audio
 def tts_en(texto_voz, ruta):
     if os.path.exists(ruta):
@@ -633,7 +664,7 @@ def main():
     os.makedirs(SALIDA, exist_ok=True)
     tmp = os.path.join(SALIDA, "tmp")
     os.makedirs(tmp, exist_ok=True)
-    t, pistas = 0.4, []
+    t, pistas = 0.4 + PORTADA_S, []
     for i, e in enumerate(ESCENAS):
         a = tts_en(e["voz"], os.path.join(tmp, f"voz_{i:02d}.wav"))
         pistas.append((t, len(a) / SR, a))
@@ -661,7 +692,7 @@ def main():
 
     escenas, subs = [], []
     for i, (e, (ini, dur, _)) in enumerate(zip(ESCENAS, pistas)):
-        vis_ini = 0 if i == 0 else ini - 0.2
+        vis_ini = PORTADA_S if i == 0 else ini - 0.2
         vis_fin = pistas[i + 1][0] - 0.2 if i + 1 < len(pistas) else total
         escenas.append({**e, "ini": vis_ini, "dur": vis_fin - vis_ini})
         palabras = e["sub"].split(" ")
@@ -694,10 +725,15 @@ def main():
         proc.kill()
         print("previews en", tmp, "duracion", round(total, 1), [(e["id"], round(e["ini"], 1)) for e in escenas])
         return
+    portada(ctx, escenas, total)
+    surf.write_to_png(os.path.join(SALIDA, "why_chile_portada.png"))
     for f in range(int(total * FPS)):
         tt = f / FPS
-        dibujar(ctx, tt, escenas, total)
-        subtitulos(ctx, tt, subs)
+        if tt < PORTADA_S:
+            portada(ctx, escenas, total)
+        else:
+            dibujar(ctx, tt, escenas, total)
+            subtitulos(ctx, tt, subs)
         surf.flush()
         proc.stdin.write(bytes(surf.get_data()))
     proc.stdin.close()

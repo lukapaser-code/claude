@@ -432,9 +432,9 @@ def dibujar(ctx, t, escenas, total):
         chile_banda(ctx, cam, -17.0, -21.5, mix(PERU, CHILE))
         chile_banda(ctx, cam, -21.5, -24.0, mix(BOLIVIA, CHILE))
         x, y = cam.xy(-70.2, -19.3)
-        etiqueta(ctx, "FROM PERU", x - 170, y, PERU, suave(ta / 0.6) * (1 - 0.6 * k), 34)
+        etiqueta(ctx, "FROM PERU", x - 100, y, PERU, suave(ta / 0.6) * (1 - 0.6 * k), 34)
         x, y = cam.xy(-70.2, -22.8)
-        etiqueta(ctx, "FROM BOLIVIA", x - 200, y, BOLIVIA, suave((ta - 0.4) / 0.6) * (1 - 0.6 * k), 34)
+        etiqueta(ctx, "FROM BOLIVIA", x - 110, y, BOLIVIA, suave((ta - 0.4) / 0.6) * (1 - 0.6 * k), 34)
         if k > 0.3:
             x, y = cam.xy(-69.2, -25.6)
             etiqueta(ctx, "NITRATE COAST", x, y + 40, GOLD, suave((ta - 2.2) / 0.5), 34)
@@ -468,7 +468,7 @@ def dibujar(ctx, t, escenas, total):
 
     if sid == "hook":
         # measuring bar along the length
-        xb, _ = cam.xy(-76.5, 0)
+        xb, _ = cam.xy(-75.0, 0)
         _, yn = cam.xy(0, LAT_N)
         _, ys = cam.xy(0, LAT_S)
         k = suave((ta - 0.3) / 2.6)
@@ -485,7 +485,7 @@ def dibujar(ctx, t, escenas, total):
             ctx.line_to(xb + 18, yy)
             ctx.stroke()
         km = int(round(4300 * k / 10) * 10)
-        texto(ctx, f"{km:,} km", xb - 20, min(max(yk, 640), H * 0.72), 50, GOLD, ancla="r", borde=6)
+        texto(ctx, f"{km:,} km", xb - 20, min(max(yk, 640), H * 0.58), 50, GOLD, ancla="r", borde=6)
         if ta > 3.2:
             # average width bracket at ~30S
             a = suave((ta - 3.2) / 0.6)
@@ -562,21 +562,23 @@ def dibujar(ctx, t, escenas, total):
     tit_a = suave(ta / 0.35) * (1 - suave((ta - e["dur"] + 0.2) / 0.3) if i + 1 < len(escenas) else 1)
     esc = 0.85 + 0.15 * ease_back(ta / 0.4)
     ctx.save()
-    ctx.translate(W / 2, 300)
+    ctx.translate(W / 2, 450)
     ctx.scale(esc, esc)
-    texto(ctx, e["titulo"], 0, 0, 150, WHITE if sid != "hook" else GOLD, borde=14, alpha=tit_a)
+    ctx.select_font_face(FONT_TITLE)
+    ctx.set_font_size(140)
+    tam = 140 * min(1.0, 780 / max(ctx.text_extents(e["titulo"]).width, 1))
+    texto(ctx, e["titulo"], 0, 0, tam, WHITE if sid != "hook" else GOLD, borde=14, alpha=tit_a)
     ctx.restore()
 
     if sid == "cta":
         a = suave((ta - 0.3) / 0.4)
         ctx.new_path()
-        redondeado(ctx, W / 2 - 300, H * 0.70 - 70, 600, 140, 70)
+        redondeado(ctx, W / 2 - 340, H * 0.54 - 70, 600, 140, 70)
         ctx.set_source_rgba(0.9, 0.1, 0.15, a)
         ctx.fill()
-        texto(ctx, "SUBSCRIBE", W / 2, H * 0.70, 84, WHITE, alpha=a)
+        texto(ctx, "SUBSCRIBE", W / 2 - 40, H * 0.54, 84, WHITE, alpha=a)
 
     # channel tag + progress
-    etiqueta(ctx, CANAL, W / 2, 110, (1, 1, 1, 1), 0.9, 36)
     ctx.set_source_rgba(0, 0, 0, 0.5)
     ctx.rectangle(0, 0, W, 12)
     ctx.fill()
@@ -597,17 +599,17 @@ def subtitulos(ctx, t, subs):
     palabras, lineas, cur = s.split(" "), [], ""
     for p in palabras:
         prueba = (cur + " " + p).strip()
-        if ctx.text_extents(prueba).width > 900 and cur:
+        if ctx.text_extents(prueba).width > 680 and cur:
             lineas.append(cur)
             cur = p
         else:
             cur = prueba
     lineas.append(cur)
     esc = 0.9 + 0.1 * ease_back(edad / 0.15)
-    y0 = H * 0.82
+    y0 = H * 0.66
     for k, l in enumerate(lineas):
         ctx.save()
-        ctx.translate(W / 2, y0 + k * 78)
+        ctx.translate(470, y0 + k * 78)
         ctx.scale(esc, esc)
         texto(ctx, l, 0, 0, 64, WHITE if k == 0 else GOLD, fuente=FONT_UI, borde=10, negrita=True)
         ctx.restore()
@@ -623,7 +625,7 @@ def portada(ctx, escenas, total):
     mundo(ctx, cam, excepto=("CHL",))
     pintar_pais(ctx, cam, "CHL", CHILE, borde=(1, 1, 1, 0.6), ancho=1.2, rings=CHL)
     glow_chile(ctx, cam, 1.0)
-    xb, _ = cam.xy(-76.5, 0)
+    xb, _ = cam.xy(-75.0, 0)
     _, yn = cam.xy(0, LAT_N)
     _, ys = cam.xy(0, LAT_S)
     ctx.new_path()
@@ -635,13 +637,12 @@ def portada(ctx, escenas, total):
     ctx.set_source_rgba(*GOLD)
     ctx.set_line_width(7)
     ctx.stroke()
-    texto(ctx, "4,300 km", xb - 20, (yn + ys) / 2, 64, GOLD, ancla="r", borde=8)
+    texto(ctx, "4,300 km", xb - 20, (yn + ys) / 2, 52, GOLD, ancla="r", borde=8)
     ctx.set_source_rgba(0, 0, 0, 0.35)
-    ctx.rectangle(0, 170, W, 420)
+    ctx.rectangle(0, 350, W, 420)
     ctx.fill()
-    texto(ctx, "WHY IS CHILE", W / 2, 290, 150, WHITE, borde=16)
-    texto(ctx, "SO LONG?", W / 2, 470, 190, CHILE, borde=16)
-    etiqueta(ctx, CANAL, W / 2, 110, (1, 1, 1, 1), 0.9, 36)
+    texto(ctx, "WHY IS CHILE", W / 2, 460, 130, WHITE, borde=16)
+    texto(ctx, "SO LONG?", W / 2, 640, 170, CHILE, borde=16)
 
 
 # ------------------------------------------------------------------ audio

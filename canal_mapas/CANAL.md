@@ -40,8 +40,7 @@ Archivos de marca en `marca/`:
 ```
 Why is Chile so long? Why does Russia own a piece of Europe? Why are Africa's borders so straight?
 
-Shapeography explains the stories behind the shapes on the map: borders, coastlines, mountains,
-wars and treaties that made the world look the way it does. Short, animated and fact-checked.
+Shapeography explains the stories behind the shapes on the map: borders, coastlines, mountains, wars and treaties that made the world look the way it does. Short, animated and fact-checked.
 
 New Shorts every weekday. A deeper map story every week.
 

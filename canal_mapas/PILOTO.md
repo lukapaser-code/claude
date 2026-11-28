@@ -1,6 +1,6 @@
 # Pilot: "Why is Chile so long and thin?"
 
-Video: `salida/why_chile.mp4` (vertical 1080x1920, 66 s, voice in English, captions burned in) + `salida/why_chile.srt`.
+Video: `salida/why_chile.mp4` (vertical 1080x1920, 66 s, voice in English, captions burned in) + `salida/why_chile.srt` (reference only: do NOT upload it, captions are already burned in).
 Regenerate: `python piloto_chile.py` (needs `pip install pycairo kokoro-onnx soundfile scipy numpy` + ffmpeg;
 uses the Kokoro model in `../canal_gta6/tts/` and the Anton font installed in `~/.fonts`).
 

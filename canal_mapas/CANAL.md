@@ -140,6 +140,7 @@ de Shorts en 90 días). Los Shorts traen suscriptores; los largos traen horas y 
 - [ ] La frase del gancho dice el dato raro en menos de 3 s.
 - [ ] El título tiene menos de 50 caracteres y termina en "?".
 - [ ] Miniatura propia (en los largos).
+- [ ] **No subir el `.srt`** en los Shorts: ya traen subtítulos grabados y YouTube los mostraría duplicados.
 - [ ] Lista de reproducción asignada.
 - [ ] "Contenido alterado o sintético": **No** (mapas animados, no realista). La voz IA se aclara en la descripción.
 - [ ] Ningún video es una copia con plantilla de otro: tema, guion y animaciones distintas (política de contenido no auténtico).

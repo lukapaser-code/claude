@@ -21,9 +21,9 @@ import producir as P  # noqa: E402  (reuse music, wav and SFX helpers)
 W, H, FPS, SR = 1080, 1920, 30, P.SR
 SALIDA = os.path.join(AQUI, "salida")
 VOZ = os.environ.get("VOZ_EN", "am_michael")
-CANAL = "MAPS EXPLAINED"
+CANAL = "SHAPEOGRAPHY"
 FONT_TITLE = "Anton"
-FONT_UI = "DejaVu Sans"
+FONT_UI = "Barlow"
 
 # ------------------------------------------------------------------ script
 # voz: what the narrator says; sub: on-screen captions (digits); titulo: big text

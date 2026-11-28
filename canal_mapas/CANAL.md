@@ -87,7 +87,11 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
 - **Un solo protagonista en naranja por escena.** Si todo brilla, nada brilla.
 - Los datos aparecen *dibujándose* (la regla mide, la frontera se traza, el contador sube).
 - Subtítulos grandes en Barlow: blanco, y la segunda línea en dorado.
-- Etiqueta "SHAPEOGRAPHY" arriba y barra de progreso dorada.
+- **Zona segura de Shorts** (medida en iPhone): nada importante en los 340 px de arriba, en los 420 px de abajo,
+  en los 100 px de cada costado (el celular recorta) ni a la derecha de x=850 entre y=860 e y=1500 (botones).
+  Títulos centrados en y≈450, máximo 780 px de ancho; subtítulos centrados en x=470, y≈1270, máximo 680 px.
+  Revisar con `python zona_segura.py frame.png salida.png`.
+- Barra de progreso dorada arriba. Sin etiqueta de canal (la tapa la barra de YouTube).
 
 **Voz:** Kokoro "am_michael" (inglés de EE. UU.), velocidad 1.05. Tono de documental: tranquilo, sin gritar.
 **Música:** pad/synth suave al 16% que baja cuando habla la voz. Whoosh en cada cambio de escena.

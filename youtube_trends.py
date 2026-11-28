@@ -4,6 +4,7 @@ Investigador de tendencias de YouTube (nichos de GTA VI)
 Uso:
   1) pip install requests
   2) Definir la clave:   export YOUTUBE_API_KEY="tu_clave"      (Windows: set YOUTUBE_API_KEY=tu_clave)
+     (o, en Claude Code en la nube, un network secret para www.googleapis.com con X-Goog-Api-Key)
   3) python youtube_trends.py
 
 Genera 'tendencias_gta6.csv' con los videos cortos mas fuertes de los ultimos
@@ -41,11 +42,17 @@ NICHOS = {
 
 
 def get(endpoint, **params):
-    params["key"] = API_KEY
+    # Con YOUTUBE_API_KEY la clave va en la URL; sin ella se asume que el entorno
+    # (proxy con "network secret") agrega el encabezado X-Goog-Api-Key.
+    if API_KEY:
+        params["key"] = API_KEY
     try:
         r = requests.get(f"{BASE}/{endpoint}", params=params, timeout=30)
     except requests.RequestException as e:
         sys.exit(f"Error de red al llamar a la API: {e}")
+    if r.status_code in (401, 403) and not API_KEY:
+        sys.exit("La API rechazo la llamada: falta la clave. Define YOUTUBE_API_KEY "
+                 "o agrega un network secret para www.googleapis.com (X-Goog-Api-Key).")
     if r.status_code != 200:
         sys.exit(f"Error de la API ({r.status_code}): {r.text[:300]}")
     return r.json()
@@ -74,7 +81,7 @@ def en_lotes(lista, n=50):
 
 def main():
     if not API_KEY:
-        sys.exit("Falta la variable de entorno YOUTUBE_API_KEY.")
+        print("YOUTUBE_API_KEY no definida: se usara la clave del entorno (X-Goog-Api-Key).")
 
     ahora = datetime.now(timezone.utc)
     desde = (ahora - timedelta(days=DIAS)).strftime("%Y-%m-%dT%H:%M:%SZ")

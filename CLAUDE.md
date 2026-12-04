@@ -1,0 +1,43 @@
+# Proyecto: canales de YouTube hechos con IA
+
+El usuario habla en español rioplatense (voseo). Respondé en español; los videos del canal principal van en inglés.
+
+## Canal principal: Shapeography (@Shapeography)
+Shorts de historia y geografía con mapas animados ("Why is Chile so long?"). Canal UCubrQWsY-XvyoJXLXmEA5uA, país AR.
+Todo vive en `canal_mapas/`. **Para hacer videos nuevos usá la skill `shapeography`** (`.claude/skills/shapeography/`).
+- `CANAL.md`: guía del canal (marca, paleta, fórmula, calendario, banco de temas). Es la fuente de verdad.
+- `motor.py`: motor de Shorts (guion → MP4). `piloto_chile.py`: módulo base (cámara, dibujo, voz, subtítulos).
+- `semana1.py`: ejemplo completo de 5 Shorts. `PUBLICAR_SEMANA1.md`: ejemplo de guía de publicación.
+- `marca.py` → `marca/`: avatar, banner, marca de agua, miniaturas. `zona_segura.py`: revisa un cuadro.
+- `data/`: Natural Earth (ver `data/FUENTES.md`). Salida en `canal_mapas/salida/` (no va a git).
+
+## Preparar un contenedor nuevo
+`bash canal_mapas/instalar.sh` (pip, fuentes, voz Kokoro ~350 MB, relieve). El entorno "shapeography" ya lo corre solo.
+
+## Lecciones aprendidas (no repetir errores)
+- **Zona segura de Shorts, medida en el iPhone del usuario:** nada importante en y<340 (barra de arriba), y>1500
+  (textos de abajo), 100 px de cada costado, ni x>850 con y entre 860 y 1500 (botones). Títulos en y≈450, ≤780 px.
+- **Subtítulos:** franja propia, última línea en y=1440, centro x=470, ≤680 px, 3 palabras, fondo oscuro.
+  Si suben más se pisan con las etiquetas del mapa (pasó); si bajan, los tapa la interfaz (pasó).
+- **El primer cuadro es la miniatura del Short:** portada de 0,5 s con 2 líneas grandes. Sin eso salía "0 km".
+- **No subir el `.srt`** en los Shorts: ya tienen subtítulos grabados y se ven duplicados.
+- **Revisar cuadros** con `SOLO_FRAMES=2,10,25 python semana1.py <id>` (PNG en `salida/tmp/<id>/`) y pasarlos por
+  `zona_segura.py` antes de renderizar todo. Las etiquetas del mapa no deben tocar el título ni entre sí.
+- **No puedo escuchar el audio.** Nombres raros se escriben fonéticos en `voz_tts` y se avisa al usuario cuáles revisar.
+- **Datos:** verificar cada dato con una fuente seria antes de escribir el guion; listar fuentes en la descripción.
+  Descartar mitos populares (ej.: "la frontera de Gambia es el alcance de un cañón").
+- Las fronteras rectas o compartidas salen de los datos (`motor.frontera_comun`), no a mano.
+- Cada video tiene tema, guion y animaciones propios (política de YouTube de contenido no auténtico / repetitivo).
+
+## YouTube Data API
+La clave la inyecta el proxy como header `X-Goog-Api-Key` para www.googleapis.com (secreto de red del entorno).
+Nunca pedir claves por chat. `investigar_nichos.py` y `youtube_trends.py` la usan así. youtube.com y las
+imágenes de ytimg están bloqueados desde el contenedor: para ver un video, pedir capturas o el MP4.
+La retención (en qué segundo se va la gente) no sale con la API pública: pedir captura/CSV de YouTube Studio
+y usar la skill `yt-retention`.
+
+## Otros
+- `canal_gta6/`: primer intento (Shorts en español sobre GTA 6, motor PIL). Pausado.
+- `investigacion/`: estudios de nichos y outliers. `.claude/skills/`: HyperFrames y yt-* (MIT, Jake Schincariol).
+- No subir ni reutilizar videos de otros creadores: se analizan, no se copian.
+- Rama de trabajo: `claude/youtube-gta6-trends-sooyeb`.

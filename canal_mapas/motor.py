@@ -13,8 +13,14 @@ Scene keys:
   pines=[dict(t, ll, d)]
   puntos=[dict(ll, d)]                     glowing dots (places too small for the map)
   rio=dict(region, c, d)                   midline of an elongated country (e.g. The Gambia)
+  rios=[dict(n, caja, c, d, dur, w)]       real rivers from Natural Earth 10m, by name ("Nile")
+  lagos=[dict(n, c, d)]                    real lakes, filled ("Lake Victoria")
+  relieve=False                            turn off the shaded relief for this scene
   cta=True                                 subscribe button
 Region key: "ISO3" or "ISO3@lon0,lat0,lon1,lat1" (only rings inside that box).
+Map detail: 50m data for wide shots, 10m when the camera is narrower than B.DETALLE_KM (3000 km),
+so tiny places (Ceuta, Vatican, Gambia's coast) are real shapes in close-ups.
+Places: ciudad("Ceuta") -> (lon, lat) from Natural Earth populated places.
 Colors: names in COLORES or "#rrggbb".
 """
 import math
@@ -44,16 +50,127 @@ def col(c, a=None):
 _cache_regiones = {}
 
 
-def region(key):
-    if key in _cache_regiones:
-        return _cache_regiones[key]
+def region(key, cam=None):
+    """Rings of a region key; detailed (10m) rings if the camera is close enough."""
+    paises = B.paises_para(cam)
     a3, _, caja = key.partition("@")
-    rings = B.PAISES[a3]["rings"]
+    if a3 not in paises:
+        paises = B.PAISES
+    ck = (key, paises is B.PAISES)
+    if ck in _cache_regiones:
+        return _cache_regiones[ck]
+    rings = paises[a3]["rings"]
     if caja:
         x0, y0, x1, y1 = map(float, caja.split(","))
         rings = [r for r in rings if x0 <= r[:, 0].mean() <= x1 and y0 <= r[:, 1].mean() <= y1]
-    _cache_regiones[key] = rings
+    _cache_regiones[ck] = rings
     return rings
+
+
+# ------------------------------------------------------------------ rivers, lakes, cities (Natural Earth 10m)
+_capas = {}
+
+
+def _capa(nombre):
+    if nombre not in _capas:
+        import json
+        with open(os.path.join(B.AQUI, "data", f"{nombre}10.geojson")) as fh:
+            _capas[nombre] = json.load(fh)["features"]
+    return _capas[nombre]
+
+
+def _lineas_geom(g):
+    if g["type"] in ("LineString",):
+        return [g["coordinates"]]
+    if g["type"] in ("MultiLineString", "Polygon"):
+        return g["coordinates"]
+    if g["type"] == "MultiPolygon":
+        return [r for p in g["coordinates"] for r in p]
+    return []
+
+
+def _en_caja(pts, caja):
+    if not caja:
+        return True
+    x0, y0, x1, y1 = caja
+    return any(x0 <= p[0] <= x1 and y0 <= p[1] <= y1 for p in pts)
+
+
+def rio(nombre, caja=None):
+    """Polylines [(lon, lat), ...] of a river by name (exact match on name or name_en)."""
+    out = []
+    for f in _capa("rivers"):
+        p = f["properties"]
+        if nombre in (p.get("name"), p.get("name_en")):
+            out += [[tuple(c) for c in ln] for ln in _lineas_geom(f["geometry"]) if _en_caja(ln, caja)]
+    if not out:
+        raise KeyError(f"river not found: {nombre}")
+    return out
+
+
+def lago(nombre):
+    out = [np.array(r, dtype=np.float64) for f in _capa("lakes") if f["properties"].get("name") == nombre
+           for r in _lineas_geom(f["geometry"])]
+    if not out:
+        raise KeyError(f"lake not found: {nombre}")
+    return out
+
+
+def ciudad(nombre, pais=None):
+    """(lon, lat) of the most populous place with that name (optionally in country ISO3)."""
+    cands = [f for f in _capa("places") if nombre in (f["properties"]["name"], f["properties"]["nameascii"])
+             and (pais is None or f["properties"]["adm0_a3"] == pais)]
+    if not cands:
+        raise KeyError(f"place not found: {nombre}")
+    f = max(cands, key=lambda f: f["properties"]["pop_max"] or 0)
+    return tuple(f["geometry"]["coordinates"])
+
+
+# ------------------------------------------------------------------ shaded relief (optional, data/relieve/)
+_relieve = {}
+
+
+def relieve_img():
+    if "img" not in _relieve:
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        carpeta = os.path.join(B.AQUI, "data", "relieve")
+        tifs = sorted(f for f in os.listdir(carpeta) if f.lower().endswith(".tif")) if os.path.isdir(carpeta) else []
+        _relieve["img"] = Image.open(os.path.join(carpeta, tifs[0])).convert("L") if tifs else None
+    return _relieve["img"]
+
+
+def capa_relieve(ctx, cam, fuerza=0.55):
+    """Hillshade over the land: shadows darken, sunlit slopes brighten. Same projection as the camera."""
+    img = relieve_img()
+    if img is None or fuerza <= 0:
+        return
+    from PIL import Image
+    wi, hi = img.size
+    a = (wi / 360) / (cam.k * 111.32 * cam.px_km)
+    e = (hi / 180) / (110.57 * cam.px_km)
+    c = (cam.lon + 180) * wi / 360 - a * W / 2
+    f = (90 - cam.lat) * hi / 180 - e * H * 0.47
+    v = np.asarray(img.transform((W, H), Image.AFFINE, (a, 0, c, 0, e, f), Image.BILINEAR), dtype=np.float32)
+    plano = 202.0  # flat terrain value in Natural Earth SR rasters
+    d = (v - plano) / 255.0
+    sombra = np.clip(-d * 2.2, 0, 1) * fuerza
+    luz = np.clip(d * 2.2, 0, 1) * fuerza * 0.6
+    bgra = np.zeros((H, W, 4), np.uint8)
+    lum = np.where(luz > sombra, 255, 0).astype(np.uint8)
+    alfa = np.maximum(luz, sombra)
+    pre = (lum * alfa).astype(np.uint8)  # premultiplied
+    bgra[..., 0] = bgra[..., 1] = bgra[..., 2] = pre
+    bgra[..., 3] = (alfa * 255).astype(np.uint8)
+    sup = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, W, H)
+    ctx.save()
+    ctx.new_path()
+    for p in B.paises_para(cam).values():
+        B.ruta_anillos(ctx, cam, p["rings"], p["bbox"])
+    ctx.clip()
+    ctx.set_source_surface(sup, 0, 0)
+    ctx.paint()
+    ctx.restore()
 
 
 def eje(key, paso=0.04):
@@ -74,7 +191,7 @@ def eje(key, paso=0.04):
 
 def rellenar(ctx, cam, key, color, borde=(1, 1, 1, 0.35)):
     ctx.new_path()
-    B.ruta_anillos(ctx, cam, region(key))
+    B.ruta_anillos(ctx, cam, region(key, cam))
     ctx.set_source_rgba(*color)
     ctx.fill_preserve()
     ctx.set_source_rgba(*borde)
@@ -85,7 +202,7 @@ def rellenar(ctx, cam, key, color, borde=(1, 1, 1, 0.35)):
 def brillo(ctx, cam, key, a):
     for w, k in ((24, 0.10), (12, 0.18), (5, 0.35)):
         ctx.new_path()
-        B.ruta_anillos(ctx, cam, region(key))
+        B.ruta_anillos(ctx, cam, region(key, cam))
         ctx.set_source_rgba(*B.CHILE[:3], k * a)
         ctx.set_line_width(w)
         ctx.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -181,13 +298,21 @@ def titulo(ctx, txt, alpha, ta, color=B.WHITE):
     ctx.restore()
 
 
-def mapa_base(ctx, cam, prota, colores, a_esc):
+def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0):
     B.fondo(ctx, cam)
     B.mundo(ctx, cam)
     for key, c in colores.items():
         rellenar(ctx, cam, key, col(c, 0.6 * a_esc + 0.15))
     for key in prota:
         rellenar(ctx, cam, key, B.CHILE, (1, 1, 1, 0.6))
+    if relieve:
+        capa_relieve(ctx, cam)
+    for lg in lagos:
+        ctx.new_path()
+        B.ruta_anillos(ctx, cam, lago(lg["n"]))
+        ctx.set_source_rgba(*col(lg.get("c", "blue"))[:3], 0.85 * a_lagos)
+        ctx.fill()
+    for key in prota:
         brillo(ctx, cam, key, 0.6 + 0.4 * a_esc)
 
 
@@ -199,7 +324,13 @@ def dibujar(ctx, t, escenas, total):
     cam = B.interp_cam(prev, e["cam"], ta / 1.3)
     aparece = lambda d, dur=0.45: B.suave((ta - d) / dur)  # noqa: E731
 
-    mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), aparece(0.1, 0.5))
+    mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), aparece(0.1, 0.5),
+              e.get("relieve", True), e.get("lagos", []), aparece(0.3, 0.8))
+    for rv in e.get("rios", []):
+        p = aparece(rv.get("d", 0.4), rv.get("dur", 1.8))
+        if p > 0:
+            for ln in rio(rv["n"], rv.get("caja")):
+                linea(ctx, cam, ln, col(rv.get("c", "blue")), p, rv.get("w", 4))
     if e.get("rio"):
         r = e["rio"]
         linea(ctx, cam, eje(r["region"]), col(r.get("c", "blue")), aparece(r.get("d", 0.4), 1.6), w=5)
@@ -257,7 +388,7 @@ def dibujar(ctx, t, escenas, total):
 def portada(ctx, v):
     p = v["portada"]
     cam = B.Camara(*p["cam"])
-    mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0)
+    mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0, p.get("relieve", True), p.get("lagos", []))
     for pt in p.get("puntos", []):
         punto(ctx, *cam.xy(*pt), 0, 1)
     for m in p.get("medidas", []):

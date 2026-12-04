@@ -1,0 +1,54 @@
+---
+name: shapeography
+description: Make Shorts for the Shapeography channel (animated map explainers in English, "Why is X shaped like that?") with the repo's own engine canal_mapas/motor.py - topic, fact-checked script, map scenes, render, safe-zone check and the publishing guide. Use for "hacé un short", "hacé 5 para la semana", a new map topic, or fixing a Shapeography video.
+---
+
+# Shapeography Shorts
+
+Read `CLAUDE.md` (lessons learned) and `canal_mapas/CANAL.md` (brand, formula, topic bank) first.
+If `python3 -c "import kokoro_onnx, cairo"` fails or `canal_gta6/tts/kokoro-v1.0.onnx` is missing, run
+`bash canal_mapas/instalar.sh`.
+
+## 1. Pick topics
+- From the topic bank in `CANAL.md` §8, or what performed best: check views with the YouTube Data API
+  (`videos?part=statistics&id=...`, key injected by the proxy) and compare with the channel median.
+- One idea per Short. Mix "shapes" and "strange borders" across the week.
+
+## 2. Research and script
+- Verify every fact (date, number, treaty) with a serious source; keep the URLs for the description and the reply.
+  Drop popular myths. If a number is approximate, say "about" in the voice.
+- Formula: hook with the odd fact + "Why?" in < 3 s → a comparison that shows scale → 2-3 causes → one-line
+  answer → "Follow for more maps that explain the world." Target 45-60 s (≈ 130-150 words).
+- Scene titles: 1-3 words, CAPS, ≤ 780 px (auto-fit). Video title ≤ 50 chars, ends in "?".
+- Hard names: give `voz_tts` a phonetic spelling and tell the user to check it.
+
+## 3. Write the file
+Copy the structure of `canal_mapas/semana1.py` into a new `semanaN.py`. Each video:
+```python
+dict(id="...", titulo_yt="Why ...?",
+     portada=dict(l1="WHY SO", l2="THIN?", cam=(lon, lat, width_km), prota=[...], colores={...}),
+     escenas=[dict(titulo="...", cam=(lon, lat, width_km), voz="...", prota=["GMB"],
+                   colores={"SEN": "blue"}, etiquetas=[...], lineas=[...], medidas=[...],
+                   rios=[dict(n="Gambia")], lagos=[dict(n="Lake Victoria")], puntos=[dict(ll=M.ciudad("Ceuta"))]),
+              ..., dict(titulo="FOLLOW", cta=True, ...)])
+```
+All scene keys are documented at the top of `motor.py`. Useful helpers:
+- Region keys `"ISO3@lon0,lat0,lon1,lat1"` to pick part of a country (mainland, an exclave).
+- `M.frontera_comun(a, b)` for borders from the data; `M.rio(name)`, `M.lago(name)`, `M.ciudad(name, iso3)`.
+- Close-ups (< 3000 km wide) use Natural Earth 10m automatically, so small places are real shapes.
+- Shaded relief draws automatically if `data/relieve/SR_50M.tif` exists; `relieve=False` turns it off per scene.
+- One orange protagonist per scene; gold for data; blue/green/violet for secondary countries.
+
+## 4. Check before rendering
+1. `cd canal_mapas && SOLO_FRAMES=0.2,3,12,25,40 python semanaN.py <id>` → PNGs in `salida/tmp/<id>/`
+   (0.2 = the cover frame).
+2. `python zona_segura.py salida/tmp/<id>/frame_12.png /tmp/z.png` and look at it: nothing important in the
+   red zones, labels not touching the title, captions or each other, the cover readable at a glance.
+3. Fix and repeat. Then render: `python semanaN.py` (≈ 30 s per Short with 4 processes).
+
+## 5. Deliver
+- Write `PUBLICAR_SEMANAN.md` like `PUBLICAR_SEMANA1.md`: day, file, playlist, title, description with sources
+  + "Map data: Natural Earth (public domain). Narration: AI voice." + hashtags, tags.
+- Commit the script and the guide (not `salida/`), push, and send the MP4s with SendUserFile.
+- Tell the user: schedule Mon-Fri 12:00 Argentina, no `.srt`, which names to check by ear, and ask for the
+  Studio retention screenshot after a few days (use the `yt-retention` skill on it).

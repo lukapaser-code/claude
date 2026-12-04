@@ -89,12 +89,40 @@ def anillos(geom):
     return [np.array(r, dtype=np.float64) for poly in polys for r in poly]
 
 
-PAISES = {}
-for feat in GEO["features"]:
-    a3 = feat["properties"]["ADM0_A3"]
-    rings = anillos(feat["geometry"])
-    PAISES[a3] = {"rings": rings, "bbox": [(r[:, 0].min(), r[:, 1].min(), r[:, 0].max(), r[:, 1].max()) for r in rings],
-                  "name": feat["properties"]["NAME"]}
+def cargar_paises(geo):
+    out = {}
+    for feat in geo["features"]:
+        a3 = feat["properties"]["ADM0_A3"]
+        rings = anillos(feat["geometry"])
+        out[a3] = {"rings": rings, "bbox": [(r[:, 0].min(), r[:, 1].min(), r[:, 0].max(), r[:, 1].max()) for r in rings],
+                   "name": feat["properties"]["NAME"]}
+    return out
+
+
+PAISES = cargar_paises(GEO)
+
+# Detailed map (Natural Earth 10m) for close-ups: used when the camera is narrower than DETALLE_KM.
+DETALLE_KM = float(os.environ.get("DETALLE_KM", 3000))
+_PAISES10 = None
+
+
+def paises10():
+    global _PAISES10
+    if _PAISES10 is None:
+        ruta = os.path.join(AQUI, "data", "countries10.geojson")
+        if os.path.exists(ruta):
+            with open(ruta) as fh:
+                _PAISES10 = cargar_paises(json.load(fh))
+        else:
+            _PAISES10 = {}
+    return _PAISES10
+
+
+def paises_para(cam):
+    """50m data for wide shots (fast), 10m data for close-ups (detailed coasts, tiny territories)."""
+    if cam is not None and cam.ancho < DETALLE_KM and paises10():
+        return _PAISES10
+    return PAISES
 
 # mainland Chile only (drop Easter Island / Juan Fernandez)
 CHL = [r for r in PAISES["CHL"]["rings"] if r[:, 0].max() > -76]
@@ -165,7 +193,7 @@ def ruta_anillos(ctx, cam, rings, bboxes=None):
 
 
 def pintar_pais(ctx, cam, a3, color, borde=LAND_EDGE, ancho=1.5, rings=None):
-    p = PAISES[a3]
+    p = paises_para(cam).get(a3) or PAISES[a3]
     ctx.new_path()
     ruta_anillos(ctx, cam, rings or p["rings"], None if rings else p["bbox"])
     ctx.set_source_rgba(*color)
@@ -262,7 +290,7 @@ def fondo(ctx, cam):
 
 def mundo(ctx, cam, excepto=()):
     ctx.new_path()
-    for a3, p in PAISES.items():
+    for a3, p in paises_para(cam).items():
         if a3 in excepto:
             continue
         ruta_anillos(ctx, cam, p["rings"], p["bbox"])

@@ -137,6 +137,8 @@ def relieve_img():
         carpeta = os.path.join(B.AQUI, "data", "relieve")
         tifs = sorted(f for f in os.listdir(carpeta) if f.lower().endswith(".tif")) if os.path.isdir(carpeta) else []
         _relieve["img"] = Image.open(os.path.join(carpeta, tifs[0])).convert("L") if tifs else None
+        if _relieve["img"] is not None:  # flat terrain = most common value (oceans and plains)
+            _relieve["plano"] = float(np.argmax(_relieve["img"].histogram()))
     return _relieve["img"]
 
 
@@ -152,7 +154,7 @@ def capa_relieve(ctx, cam, fuerza=0.55):
     c = (cam.lon + 180) * wi / 360 - a * W / 2
     f = (90 - cam.lat) * hi / 180 - e * H * 0.47
     v = np.asarray(img.transform((W, H), Image.AFFINE, (a, 0, c, 0, e, f), Image.BILINEAR), dtype=np.float32)
-    plano = 202.0  # flat terrain value in Natural Earth SR rasters
+    plano = _relieve.get("plano", 202.0)
     d = (v - plano) / 255.0
     sombra = np.clip(-d * 2.2, 0, 1) * fuerza
     luz = np.clip(d * 2.2, 0, 1) * fuerza * 0.6

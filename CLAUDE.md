@@ -12,7 +12,10 @@ Todo vive en `canal_mapas/`. **Para hacer videos nuevos usá la skill `shapeogra
 - `data/`: Natural Earth (ver `data/FUENTES.md`). Salida en `canal_mapas/salida/` (no va a git).
 
 ## Preparar un contenedor nuevo
-`bash canal_mapas/instalar.sh` (pip, fuentes, voz Kokoro ~350 MB, relieve). El entorno "shapeography" ya lo corre solo.
+`bash canal_mapas/instalar.sh` (pip, fuentes, voz Kokoro ~350 MB, relieve). El entorno **"claude"** del usuario lo
+corre solo al arrancar y permite naciscdn.org (relieve). En el entorno "Default" el relieve no baja (403).
+**Relieve sombreado: el código está probado con un ráster sintético, no con el real.** La primera vez que exista
+`canal_mapas/data/relieve/SR_50M.tif`, revisar cuadros (Andes, Lesoto) y ajustar `fuerza` en `motor.capa_relieve`.
 
 ## Lecciones aprendidas (no repetir errores)
 - **Zona segura de Shorts, medida en el iPhone del usuario:** nada importante en y<340 (barra de arriba), y>1500

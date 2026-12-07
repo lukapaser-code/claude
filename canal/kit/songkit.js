@@ -52,6 +52,8 @@ function finish(s, opt = {}) {
     });
     MIX.duck([s.drums, s.bass, s.pad, s.keys, s.lead, s.fx], s.voice, { depth: 0.65, attack: 0.03, release: 0.35, threshold: 0.03 });
   } else console.log('(no assets/voice.mp3 yet: music only)');
+  // gates silence the music only (never the voice): a held breath before a hit
+  for (const [a, b] of opt.gates || []) for (const k of ['drums', 'bass', 'pad', 'keys', 'lead', 'fx', 'verb', 'dly']) MIX.gate(s[k], a, b);
   const stems = {
     drums: s.drums, bass: s.bass, pad: s.pad, keys: s.keys, lead: s.lead, fx: s.fx, hits: s.hits, voice: s.voice,
     verb: s.reverb(s.verb, { room: 0.86, damp: 0.35 }),
@@ -62,7 +64,6 @@ function finish(s, opt = {}) {
   fs.mkdirSync(out, { recursive: true });
   const mix = MIX.mixdown(stems, GAIN, { stemDir: process.env.STEMS ? out : null });
   MIX.highpass(mix, 24);
-  for (const [a, b] of opt.gates || []) MIX.gate(mix, a, b);
   MIX.fadeOut(mix, sc.DURATION - 1.8, sc.DURATION);
   const M = MIX.master(mix, 0.8, undefined, { lufs: -14 });
   MIX.writeWav(path.join(out, 'music.wav'), mix);

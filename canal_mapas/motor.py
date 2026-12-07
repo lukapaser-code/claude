@@ -16,6 +16,10 @@ Scene keys:
   rios=[dict(n, caja, c, d, dur, w)]       real rivers from Natural Earth 10m, by name ("Nile")
   lagos=[dict(n, c, d)]                    real lakes, filled ("Lake Victoria")
   relieve=False                            turn off the shaded relief for this scene
+  caras=[dict(ll, s, mira)]                cartoon eyes on a country (blink; mira = look direction in px (dx, dy))
+  dice=[dict(t, ll, d, o)]                 speech bubble pointing at ll, offset o=(dx, dy) px; pop sound
+Video key banderas=True: protagonist and secondary countries are filled with their flag
+(except colors "grey" / "red", which carry meaning). Flags: lipis/flag-icons (MIT), data/banderas/.
   cta=True                                 subscribe button
 Region key: "ISO3" or "ISO3@lon0,lat0,lon1,lat1" (only rings inside that box).
 Map detail: 50m data for wide shots, 10m when the camera is narrower than B.DETALLE_KM (3000 km),
@@ -300,13 +304,145 @@ def titulo(ctx, txt, alpha, ta, color=B.WHITE):
     ctx.restore()
 
 
-def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0):
+_banderas = {}
+
+
+def bandera(a3):
+    """Flag of a country as a cairo surface (None if there is no flag)."""
+    if a3 not in _banderas:
+        iso2 = B.ISO2.get(a3)
+        ruta = os.path.join(B.AQUI, "data", "banderas", f"{iso2}.svg") if iso2 else ""
+        if ruta and os.path.exists(ruta):
+            import io
+            import cairosvg
+            png = cairosvg.svg2png(url=ruta, output_width=1200, output_height=900)
+            _banderas[a3] = cairo.ImageSurface.create_from_png(io.BytesIO(png))
+        else:
+            _banderas[a3] = None
+    return _banderas[a3]
+
+
+def rellenar_bandera(ctx, cam, key, alpha, borde=(1, 1, 1, 0.5)):
+    """Fill a region with its flag, framed on the part of the region that is on screen."""
+    sup = bandera(key.partition("@")[0])
+    if sup is None:
+        return False
+    rings = region(key, cam)
+    xs = np.concatenate([cam.xy_arr(r)[0] for r in rings])
+    ys = np.concatenate([cam.xy_arr(r)[1] for r in rings])
+    x0, x1 = max(xs.min(), 0), min(xs.max(), W)
+    y0, y1 = max(ys.min(), 0), min(ys.max(), H)
+    if x1 <= x0 or y1 <= y0:
+        return True
+    sw, sh = sup.get_width(), sup.get_height()
+    # stretch toward the region's shape (so thin countries show every stripe), at most 4x distortion
+    kx, ky = (x1 - x0) / sw, (y1 - y0) / sh
+    if kx > ky:
+        ky = max(ky, kx / 4)
+    else:
+        kx = max(kx, ky / 4)
+    ctx.save()
+    ctx.new_path()
+    B.ruta_anillos(ctx, cam, rings)
+    ctx.clip_preserve()
+    ctx.set_source_rgba(*B.LAND[:3], 1)
+    ctx.fill_preserve()
+    ctx.translate((x0 + x1) / 2 - sw * kx / 2, (y0 + y1) / 2 - sh * ky / 2)
+    ctx.scale(kx, ky)
+    ctx.set_source_surface(sup, 0, 0)
+    ctx.paint_with_alpha(alpha)
+    ctx.restore()
+    ctx.new_path()
+    B.ruta_anillos(ctx, cam, rings)
+    ctx.set_source_rgba(*borde)
+    ctx.set_line_width(2)
+    ctx.stroke()
+    return True
+
+
+def cara(ctx, x, y, t, a, s=1.0, mira=(0, 0)):
+    """Countryball-style eyes; blink every ~3.5 s."""
+    fase = (t * 1.0 + x * 0.001) % 3.5
+    abre = 0.12 if fase < 0.12 else 1.0
+    for dx in (-34 * s, 34 * s):
+        ctx.save()
+        ctx.translate(x + dx, y)
+        ctx.scale(1, abre)
+        ctx.new_path()
+        ctx.arc(0, 0, 24 * s, 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 1, 1, a)
+        ctx.fill_preserve()
+        ctx.set_source_rgba(0.02, 0.03, 0.05, a)
+        ctx.set_line_width(5 * s)
+        ctx.stroke()
+        if abre > 0.5:
+            ctx.new_path()
+            ctx.arc(mira[0] * s, mira[1] * s, 10 * s, 0, 2 * math.pi)
+            ctx.fill()
+        ctx.restore()
+
+
+def globo(ctx, x, y, txt, a, o=(0, -170)):
+    """Speech bubble with a tail pointing at (x, y). Kept inside the Shorts safe zone."""
+    if a <= 0:
+        return
+    esc = B.ease_back(min(a, 1.0))
+    ctx.select_font_face(B.FONT_UI, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    tam = 44
+    ctx.set_font_size(tam)
+    # wrap to 560 px
+    lineas, act = [], ""
+    for p in txt.split(" "):
+        prueba = (act + " " + p).strip()
+        if ctx.text_extents(prueba).width > 560 and act:
+            lineas.append(act)
+            act = p
+        else:
+            act = prueba
+    lineas.append(act)
+    ancho = max(ctx.text_extents(l).width for l in lineas) + 64
+    alto = len(lineas) * (tam + 12) + 44
+    cx, cy = x + o[0], y + o[1]
+    bx = min(max(cx - ancho / 2, 110), 840 - ancho)
+    by = min(max(cy - alto / 2, 560), 1260 - alto)
+    ctx.save()
+    pivx, pivy = bx + ancho / 2, by + alto / 2
+    ctx.translate(pivx, pivy)
+    ctx.scale(esc, esc)
+    ctx.translate(-pivx, -pivy)
+    # tail
+    base = min(max(x, bx + 50), bx + ancho - 50)
+    ty = by + alto if y > by + alto / 2 else by
+    ctx.new_path()
+    ctx.move_to(base - 22, ty)
+    ctx.line_to(x, y - 30 if y > ty else y + 30)
+    ctx.line_to(base + 22, ty)
+    ctx.close_path()
+    B.redondeado(ctx, bx, by, ancho, alto, 30)
+    ctx.set_source_rgba(0.02, 0.03, 0.05, 0.9 * a)
+    ctx.set_line_width(10)
+    ctx.stroke_preserve()
+    ctx.set_source_rgba(1, 1, 1, a)
+    ctx.fill()
+    ctx.set_source_rgba(0.04, 0.06, 0.1, a)
+    for i, l in enumerate(lineas):
+        ext = ctx.text_extents(l)
+        ctx.move_to(bx + ancho / 2 - ext.width / 2 - ext.x_bearing, by + 22 + tam + i * (tam + 12) - 6)
+        ctx.show_text(l)
+    ctx.restore()
+
+
+def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0, banderas=False):
     B.fondo(ctx, cam)
     B.mundo(ctx, cam)
     for key, c in colores.items():
+        if banderas and c not in ("grey", "red") and rellenar_bandera(ctx, cam, key, 0.25 * a_esc + 0.15,
+                                                                      (1, 1, 1, 0.3)):
+            continue
         rellenar(ctx, cam, key, col(c, 0.6 * a_esc + 0.15))
     for key in prota:
-        rellenar(ctx, cam, key, B.CHILE, (1, 1, 1, 0.6))
+        if not (banderas and rellenar_bandera(ctx, cam, key, 1.0, (1, 1, 1, 0.9))):
+            rellenar(ctx, cam, key, B.CHILE, (1, 1, 1, 0.6))
     if relieve:
         capa_relieve(ctx, cam)
     for lg in lagos:
@@ -327,7 +463,7 @@ def dibujar(ctx, t, escenas, total):
     aparece = lambda d, dur=0.45: B.suave((ta - d) / dur)  # noqa: E731
 
     mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), aparece(0.1, 0.5),
-              e.get("relieve", True), e.get("lagos", []), aparece(0.3, 0.8))
+              e.get("relieve", True), e.get("lagos", []), aparece(0.3, 0.8), e.get("banderas", False))
     for rv in e.get("rios", []):
         p = aparece(rv.get("d", 0.4), rv.get("dur", 1.8))
         if p > 0:
@@ -370,6 +506,15 @@ def dibujar(ctx, t, escenas, total):
         else:
             B.etiqueta(ctx, et["t"], x, y, col(et.get("c", "gold")), a, et.get("size", 34))
 
+    for c in e.get("caras", []):
+        a = aparece(c.get("d", 0.2), 0.3)
+        if a > 0:
+            cara(ctx, *cam.xy(*c["ll"]), t, a, c.get("s", 1.0), c.get("mira", (0, 0)))
+    for g in e.get("dice", []):
+        a = B.suave((ta - g.get("d", 0.8)) / 0.35)
+        if a > 0:
+            globo(ctx, *cam.xy(*g["ll"]), g["t"], a, g.get("o", (0, -170)))
+
     fin = 1 - B.suave((ta - e["dur"] + 0.2) / 0.3) if i + 1 < len(escenas) else 1
     titulo(ctx, e["titulo"], B.suave(ta / 0.35) * fin, ta, col(e.get("tc", "white")))
     if e.get("cta"):
@@ -390,7 +535,10 @@ def dibujar(ctx, t, escenas, total):
 def portada(ctx, v):
     p = v["portada"]
     cam = B.Camara(*p["cam"])
-    mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0, p.get("relieve", True), p.get("lagos", []))
+    mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0, p.get("relieve", True), p.get("lagos", []),
+              banderas=v.get("banderas", False))
+    for c in p.get("caras", []):
+        cara(ctx, *cam.xy(*c["ll"]), 0, 1, c.get("s", 1.0), c.get("mira", (0, 0)))
     for pt in p.get("puntos", []):
         punto(ctx, *cam.xy(*pt), 0, 1)
     for m in p.get("medidas", []):
@@ -433,6 +581,12 @@ def producir(v):
             w = B.P.whoosh(rng)
             q = max(p - int(0.2 * SR), 0)
             sfx[q:q + len(w)] += w[: n - q]
+    for i, (ini, dur, a) in enumerate(pistas):
+        vis = PORTADA_S if i == 0 else ini - 0.2
+        for g in v["escenas"][i].get("dice", []):
+            pp = B.P.pop()
+            q = int((vis + g.get("d", 0.8)) * SR)
+            sfx[q:q + len(pp)] += pp[: max(n - q, 0)] * 1.6
     voz /= np.max(np.abs(voz)) + 1e-6
     env = np.convolve(np.abs(voz), np.ones(int(0.15 * SR)) / int(0.15 * SR), mode="same")
     mus = B.P.musica(total, sum(map(ord, v["id"])) % 50) * 0.16 * (1 - 0.5 * np.clip(env * 8, 0, 1))
@@ -445,7 +599,7 @@ def producir(v):
     for i, (e, (ini, dur, _)) in enumerate(zip(v["escenas"], pistas)):
         vis_ini = PORTADA_S if i == 0 else ini - 0.2
         vis_fin = pistas[i + 1][0] - 0.2 if i + 1 < len(pistas) else total
-        escenas.append({**e, "ini": vis_ini, "dur": vis_fin - vis_ini})
+        escenas.append({"banderas": v.get("banderas", False), **e, "ini": vis_ini, "dur": vis_fin - vis_ini})
         palabras = e.get("sub", e["voz"]).split(" ")
         grupos = [" ".join(palabras[k:k + 3]) for k in range(0, len(palabras), 3)]
         tot = sum(len(g) + 2 for g in grupos)

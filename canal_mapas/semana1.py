@@ -1,6 +1,8 @@
 """
 Week 1 Shorts for Shapeography.  python semana1.py [id ...]
 Facts checked 29/11/2026 (sources in PUBLICAR_SEMANA1.md).
+v2 (07/12/2026): flags, countryball eyes and speech bubbles, after the map-channel outlier study
+(investigacion/mapas_dic/). Bubbles are dramatizations of each side's position.
 """
 import sys
 
@@ -33,9 +35,10 @@ RECTAS = [("EGY", "SDN"), ("EGY", "LBY"), ("LBY", "TCD"), ("NAM", "BWA"), ("MLI"
 # ---------------------------------------------------------------- 1 Kaliningrad
 kaliningrad = dict(
     id="kaliningrad",
-    titulo_yt="Why does Russia own a piece of the EU?",
+    titulo_yt="Why does Russia own a piece of the EU? 🇷🇺🇪🇺",
+    banderas=True,
     portada=dict(l1="RUSSIA IN", l2="THE EU?", cam=(23, 55.2, 1500), prota=[KALIN],
-                 colores={"POL": "blue", "LTU": "blue", RUS_MAIN: "grey"}),
+                 colores={"POL": "blue", "LTU": "blue", RUS_MAIN: "grey"}, caras=[dict(ll=(21.0, 54.75), s=0.7)]),
     escenas=[
         dict(titulo="RUSSIA... HERE?", cam=(25, 55.3, 2400), prota=[KALIN],
              colores={"POL": "blue", "LTU": "blue", RUS_MAIN: "grey"},
@@ -43,6 +46,7 @@ kaliningrad = dict(
                         dict(t="LITHUANIA", ll=(24.3, 55.4), big=True, c="white", size=46),
                         dict(t="RUSSIA", ll=(35, 57), big=True, c="white")],
              medidas=[dict(a=(22.8, 54.9), b=(28.2, 56.3), t="~370 km", d=2.2)],
+             caras=[dict(ll=(20.9, 54.72), s=0.55)], dice=[dict(t="Hi! I'm Russia too.", ll=(20.9, 54.72), d=1.0, o=(-250, -260))],
              voz="This piece of land between Poland and Lithuania belongs to Russia. But the rest of Russia is hundreds of kilometers away. Why?"),
         dict(titulo="KÖNIGSBERG", cam=(21.5, 54.5, 1300), prota=[KALIN], colores={"POL": "blue", "LTU": "blue"},
              etiquetas=[dict(t="German until 1945", ll=(21.2, 55.35), c="cream", d=0.8)],
@@ -62,8 +66,9 @@ kaliningrad = dict(
              voz="Moscow made it part of Russia itself, not Soviet Lithuania. Back then, it didn't matter: it was all one country."),
         dict(titulo="1991", cam=(25, 55.3, 2400), prota=[KALIN],
              colores={"LTU": "blue", "LVA": "blue", "BLR": "grey", RUS_MAIN: "grey", "POL": "blue"},
-             etiquetas=[dict(t="LITHUANIA", ll=(24.3, 55.4), big=True, c="white", size=46),
-                        dict(t="Cut off", ll=(21.2, 55.6), c="red", d=1.2)],
+             etiquetas=[dict(t="LITHUANIA", ll=(24.3, 55.4), big=True, c="white", size=46)],
+             caras=[dict(ll=(20.9, 54.72), s=0.55, mira=(8, 0))],
+             dice=[dict(t="Wait... where did everyone go?", ll=(20.9, 54.72), d=2.6, o=(0, 250))],
              voz="Then, in 1991, the Soviet Union collapsed. Lithuania became independent, and Kaliningrad was cut off.",
              voz_tts="Then, in nineteen ninety-one, the Soviet Union collapsed. Lithuania became independent, and Kaliningrad was cut off."),
         dict(titulo="BALTIC FLEET", cam=(21, 54.7, 900), prota=[KALIN], colores={"POL": "blue", "LTU": "blue"},
@@ -78,13 +83,15 @@ kaliningrad = dict(
 # ---------------------------------------------------------------- 2 African borders
 africa = dict(
     id="africa_borders",
-    titulo_yt="Why are so many African borders straight?",
+    titulo_yt="Why are so many African borders straight? 🌍📏",
+    banderas=True,
     portada=dict(l1="WHY SO", l2="STRAIGHT?", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, w=7)),
     escenas=[
         dict(titulo="STRAIGHT LINES", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0.8),
              voz="Look at Africa's borders. So many of them are perfectly straight lines. Why?"),
         dict(titulo="1884 – 1885", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
              etiquetas=[dict(t="Berlin Conference", ll=(18, 8), c="gold", d=0.8)],
+             dice=[dict(t="Just use a ruler.", ll=(18, 7.2), d=2.4, o=(0, 230))],
              voz="Most were set by European powers in the 1880s and 1890s, after the Berlin Conference laid down the rules for claiming the continent.",
              voz_tts="Most were set by European powers in the eighteen eighties and nineties, after the Berlin Conference laid down the rules for claiming the continent."),
         dict(titulo="DRAWN ON MAPS", cam=(12, 20, 3600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
@@ -92,6 +99,8 @@ africa = dict(
              voz="Diplomats in Europe often drew them on maps, along lines of latitude and longitude, through deserts they had barely explored."),
         dict(titulo="22°N · 25°E", cam=(29, 25.5, 2200), prota=["EGY"], colores={"SDN": "violet", "LBY": "green"},
              lineas=fronteras(("EGY", "SDN"), ("EGY", "LBY"), d=0.6, dur=1.4, w=7),
+             caras=[dict(ll=(30.5, 24.6), s=0.8, mira=(0, 8))],
+             dice=[dict(t="My borders? Pure geometry.", ll=(30.5, 24.6), d=2.8, o=(-120, 260))],
              etiquetas=[dict(t="EGYPT", ll=(29.8, 26.5), big=True, c="white"),
                         dict(t="SUDAN", ll=(30, 18.5), big=True, c="white"),
                         dict(t="LIBYA", ll=(19.5, 27), big=True, c="white"),
@@ -102,6 +111,7 @@ africa = dict(
              voz="Lines like these often split peoples apart, or forced rivals into the same country."),
         dict(titulo="1964", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
              etiquetas=[dict(t="OAU · Cairo", ll=(31, 30), c="gold", d=0.8)],
+             dice=[dict(t="Keep them. Fewer wars.", ll=(31, 27.5), d=3.4, o=(-200, 230))],
              voz="So why not redraw them? In 1964, newly independent African states agreed to keep the borders they inherited, to avoid endless wars.",
              voz_tts="So why not redraw them? In nineteen sixty-four, newly independent African states agreed to keep the borders they inherited, to avoid endless wars."),
         dict(titulo="STILL HERE", cam=(17, 8, 8600), lineas=fronteras(*RECTAS, d=0, dur=0.01),
@@ -118,8 +128,10 @@ _lon10 = min(_rio, key=lambda x: abs(x + 15.0))
 _y10 = _rio[_lon10]
 gambia = dict(
     id="gambia",
-    titulo_yt="Why is The Gambia so thin?",
-    portada=dict(l1="WHY SO", l2="THIN?", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"}),
+    titulo_yt="Why is The Gambia so thin? 🇬🇲",
+    banderas=True,
+    portada=dict(l1="WHY SO", l2="THIN?", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
+                 caras=[dict(ll=(-15.6, 13.45), s=0.6)]),
     escenas=[
         dict(titulo="320 × 50 KM", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
              medidas=[dict(a=(-16.82, 12.95), b=(-13.83, 12.95), t="~320 km", d=0.8),
@@ -130,6 +142,7 @@ gambia = dict(
         dict(titulo="A RIVER", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
              rio=dict(region="GMB", c="cream", d=0.5),
              etiquetas=[dict(t="Gambia River", ll=(-15.4, 13.75), c="cream", d=1.6)],
+             caras=[dict(ll=(-16.0, 13.42), s=0.6)], dice=[dict(t="I'm basically a river.", ll=(-16.0, 13.42), d=2.0, o=(60, 240))],
              voz="Look closer, and you'll see the country is basically a river."),
         dict(titulo="BRITAIN vs FRANCE", cam=(-15.0, 13.6, 1100), prota=["GMB"], colores={"SEN": "violet"},
              rio=dict(region="GMB", c="cream", d=0),
@@ -144,6 +157,8 @@ gambia = dict(
              voz_tts="In eighteen eighty-nine, the two powers settled it: Britain kept the river, plus about ten kilometers on each bank."),
         dict(titulo="NEVER CHANGED", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
              rio=dict(region="GMB", c="cream", d=0),
+             caras=[dict(ll=(-16.0, 13.42), s=0.6, mira=(-6, 4))],
+             dice=[dict(t="\"Temporary\"... since 1889.", ll=(-16.0, 13.42), d=1.6, o=(60, 240))],
              voz="The border was meant to be temporary. It has never changed."),
         dict(titulo="RIVER = COUNTRY", cam=(-15.2, 13.4, 560), prota=["GMB"], colores={"SEN": "blue"},
              rio=dict(region="GMB", c="cream", d=0),
@@ -156,12 +171,16 @@ gambia = dict(
 # ---------------------------------------------------------------- 4 Lesotho
 lesotho = dict(
     id="lesotho",
-    titulo_yt="Why is there a country inside South Africa?",
-    portada=dict(l1="A COUNTRY", l2="INSIDE?", cam=(26.5, -29.6, 1700), prota=["LSO"], colores={"ZAF": "blue"}),
+    titulo_yt="Why is there a country inside South Africa? 🇱🇸🇿🇦",
+    banderas=True,
+    portada=dict(l1="A COUNTRY", l2="INSIDE?", cam=(26.5, -29.6, 1700), prota=["LSO"], colores={"ZAF": "blue"},
+                 caras=[dict(ll=(28.2, -29.5), s=0.6)]),
     escenas=[
         dict(titulo="INSIDE?", cam=(25, -29.3, 2400), prota=["LSO"], colores={"ZAF": "blue"},
              etiquetas=[dict(t="SOUTH AFRICA", ll=(23.5, -31), big=True, c="white", size=56),
                         dict(t="LESOTHO", ll=(28.2, -28.4), c="signal", d=1.2)],
+             caras=[dict(ll=(28.2, -29.55), s=0.5)],
+             dice=[dict(t="Yes, I'm a whole country.", ll=(28.2, -29.55), d=2.4, o=(-60, 250))],
              voz="There's a whole country inside South Africa. It's called Lesotho. Why does it exist?",
              voz_tts="There's a whole country inside South Africa. It's called Lesootoo. Why does it exist?"),
         dict(titulo="1 OF 3", cam=(27.5, -29.5, 1200), prota=["LSO"], colores={"ZAF": "blue"},
@@ -171,6 +190,7 @@ lesotho = dict(
              voz_tts="It's one of only three countries completely surrounded by another, along with San Marino and Vatican City."),
         dict(titulo="1,400 M", cam=(28.2, -29.6, 700), prota=["LSO"], colores={"ZAF": "blue"},
              pines=[dict(t="Lowest point", ll=(27.6, -30.25), d=1.0)],
+             dice=[dict(t="My lowest point: 1,400 m up.", ll=(27.6, -30.25), d=2.8, o=(80, 260))],
              voz="And it's high. Its lowest point is about 1,400 meters above sea level, the highest low point of any country.",
              voz_tts="And it's high. Its lowest point is about fourteen hundred meters above sea level, the highest low point of any country."),
         dict(titulo="1820s", cam=(28.2, -29.6, 700), prota=["LSO"], colores={"ZAF": "blue"},
@@ -200,12 +220,14 @@ lesotho = dict(
 CEUTA, MELILLA = (-5.31, 35.89), (-2.94, 35.29)
 ceuta = dict(
     id="ceuta_melilla",
-    titulo_yt="Why does Spain own two cities in Africa?",
+    titulo_yt="Why does Spain own two cities in Africa? 🇪🇸🇲🇦",
+    banderas=True,
     portada=dict(l1="SPAIN IN", l2="AFRICA?", cam=(-4.3, 36.6, 1000), colores={ESP_MAIN: "blue", "MAR": "green"},
                  puntos=[CEUTA, MELILLA]),
     escenas=[
         dict(titulo="SPAIN IN AFRICA?", cam=(-4.6, 36.6, 1100), colores={ESP_MAIN: "blue", "MAR": "green"},
              puntos=[dict(ll=CEUTA, d=0.8), dict(ll=MELILLA, d=1.2)],
+             caras=[dict(ll=(-5.5, 37.6), s=0.6, mira=(0, 8)), dict(ll=(-4.6, 33.2), s=0.6, mira=(0, -8))],
              etiquetas=[dict(t="SPAIN", ll=(-4.2, 38.3), big=True, c="white"),
                         dict(t="MOROCCO", ll=(-5.4, 34.2), big=True, c="white"),
                         dict(t="Ceuta", ll=(-5.9, 36.25), c="signal", d=1.0),
@@ -237,6 +259,8 @@ ceuta = dict(
         dict(titulo="1956", cam=(-5.5, 33, 1500), colores={"MAR": "green", ESP_MAIN: "blue"},
              puntos=[dict(ll=CEUTA, d=0), dict(ll=MELILLA, d=0)],
              etiquetas=[dict(t="MOROCCO", ll=(-6, 32.4), big=True, c="white"), dict(t="Still claims them", ll=(-6, 31.2), c="green", d=1.6)],
+             caras=[dict(ll=(-3.6, 33.6), s=0.8, mira=(-6, -8))],
+             dice=[dict(t="We still want them back.", ll=(-3.6, 33.6), d=2.6, o=(-80, -230))],
              voz="When Morocco became independent in 1956, the two cities stayed Spanish. Morocco still claims them.",
              voz_tts="When Morocco became independent in nineteen fifty-six, the two cities stayed Spanish. Morocco still claims them."),
         dict(titulo="EU IN AFRICA", cam=(-4.2, 35.7, 700), colores={ESP_MAIN: "blue", "MAR": "green"},

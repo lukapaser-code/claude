@@ -23,7 +23,7 @@ API_KEY = os.environ.get("YOUTUBE_API_KEY")
 BASE = "https://www.googleapis.com/youtube/v3"
 SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "investigacion", os.environ.get("ESTUDIO", ""))
 
-DIAS_BUSQUEDA = 14        # videos publicados en esta ventana para descubrir canales
+DIAS_BUSQUEDA = int(os.environ.get("DIAS", 14))       # videos publicados en esta ventana para descubrir canales
 CANALES_POR_NICHO = 12    # canales a estudiar por nicho
 VIDEOS_POR_CANAL = 30     # ultimas subidas para calcular la mediana
 EDAD_MINIMA_H = 48        # videos mas nuevos no se comparan (todavia no maduraron)

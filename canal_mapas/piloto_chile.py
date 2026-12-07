@@ -100,6 +100,8 @@ def cargar_paises(geo):
 
 
 PAISES = cargar_paises(GEO)
+ISO2 = {f["properties"]["ADM0_A3"]: f["properties"]["ISO_A2_EH"].lower() for f in GEO["features"]
+        if f["properties"].get("ISO_A2_EH") not in (None, "-99")}
 
 # Detailed map (Natural Earth 10m) for close-ups: used when the camera is narrower than DETALLE_KM.
 DETALLE_KM = float(os.environ.get("DETALLE_KM", 3000))

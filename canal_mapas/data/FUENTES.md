@@ -12,3 +12,4 @@ redondeadas a 4 decimales (~11 m) para que pesen menos.
 | `lakes10.geojson` | ne_10m_lakes | Lagos: `motor.lago("Lake Victoria")` |
 | `places10.geojson` | ne_10m_populated_places_simple | Ciudades: `motor.ciudad("Ceuta")` → (lon, lat) |
 | `relieve/` (no está en git) | 50m SR_W shaded relief (naciscdn.org) | Relieve sombreado; lo baja `datos.py` |
+| `banderas/` | lipis/flag-icons (MIT, ver `banderas/LICENSE`) | Banderas SVG por código ISO2, `motor.bandera("CHL")` |

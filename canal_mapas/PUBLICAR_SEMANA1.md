@@ -1,7 +1,13 @@
-# Semana 1 — 5 Shorts listos para subir
+# Semana 1 — 5 Shorts listos para subir (v2: banderas, caras y globos de diálogo)
 
 Igual que con Chile: subir desde Studio, **No es para niños**, Educación, idioma inglés, **no subir .srt**.
 Programar a las **12:00 de Argentina** (15:00 UTC).
+
+**Si ya programaste la versión anterior:** borrá los programados que todavía no salieron y subí estos.
+Los que ya se publicaron dejalos como están (no subas el mismo tema dos veces).
+
+**Comentario fijado (nuevo):** apenas se publique, comentá desde el canal la pregunta de cada video y fijala
+(⋮ → Fijar). Los canales que hacen esto tienen cientos de respuestas.
 
 | Día | Archivo | Lista de reproducción |
 |---|---|---|
@@ -14,69 +20,84 @@ Programar a las **12:00 de Argentina** (15:00 UTC).
 ---
 
 ## Lunes — Kaliningrad
-**Título:** `Why does Russia own a piece of the EU?`
+**Título:** `Why does Russia own a piece of the EU? 🇷🇺🇪🇺`
 **Descripción:**
 ```
 Kaliningrad sits between Poland and Lithuania, hundreds of kilometers from the rest of Russia. Until 1945 it was Königsberg, in German East Prussia; the Potsdam Conference gave it to the USSR, and when Lithuania became independent in 1991 it was cut off.
 
 Sources: Potsdam Agreement (1945); Encyclopaedia Britannica, "Kaliningrad".
-Map data: Natural Earth (public domain). Narration: AI voice.
+Speech bubbles are dramatizations of each side's position.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
 **Etiquetas:** `kaliningrad, russia, exclave, königsberg, east prussia, baltic, geography, maps, history`
 
+**Comentario fijado:** `Should Kaliningrad have stayed German, gone to Lithuania, or stay Russian? 👇`
+
 ## Martes — African borders
-**Título:** `Why are so many African borders straight?`
+**Título:** `Why are so many African borders straight? 🌍📏`
 **Descripción:**
 ```
 Many of Africa's borders were set by European powers in the 1880s–1890s, after the Berlin Conference, often along lines of latitude and longitude. Egypt–Sudan follows 22°N; Egypt–Libya follows 25°E. In 1964 the Organization of African Unity agreed to keep the borders inherited at independence.
 
 Sources: OAU Resolution AHG/Res. 16(I), Cairo, 1964; Anglo-Egyptian Agreement (1899).
-Map data: Natural Earth (public domain). Narration: AI voice.
+Speech bubbles are dramatizations of each side's position.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
 **Etiquetas:** `africa borders, straight borders, berlin conference, colonialism, egypt sudan border, geography, maps, history`
 
+**Comentario fijado:** `Which straight border surprised you most? Name a country and I'll map it next 👇`
+
 ## Miércoles — The Gambia
-**Título:** `Why is The Gambia so thin?`
+**Título:** `Why is The Gambia so thin? 🇬🇲`
 **Descripción:**
 ```
 The Gambia is about 320 km long but never more than ~50 km wide, and almost entirely surrounded by Senegal. In 1889 Britain and France agreed that Britain would keep the Gambia River plus about 10 km on each bank. The "temporary" border never changed.
 
 Sources: Anglo-French Convention of 10 August 1889; The Gambia–Senegal border.
-Map data: Natural Earth (public domain). Narration: AI voice.
+Speech bubbles are dramatizations of each side's position.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
 **Etiquetas:** `the gambia, gambia, senegal, gambia river, borders, africa, geography, maps, history`
 
+**Comentario fijado:** `Did you know The Gambia was just a river with a border around it? Which weird shape should I explain next? 👇`
+
 ## Jueves — Lesotho
-**Título:** `Why is there a country inside South Africa?`
+**Título:** `Why is there a country inside South Africa? 🇱🇸🇿🇦`
 **Descripción:**
 ```
 Lesotho is one of only three countries completely surrounded by another (with San Marino and Vatican City), and its lowest point, about 1,400 m, is the highest low point of any country. Moshoeshoe I gathered the Basotho in these mountains; it became the British protectorate of Basutoland in 1868 and independent Lesotho in 1966.
 
 Sources: Encyclopaedia Britannica, "Lesotho"; Geography of Lesotho.
-Map data: Natural Earth (public domain). Narration: AI voice.
+Speech bubbles are dramatizations of each side's position.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
 **Etiquetas:** `lesotho, south africa, enclave, basutoland, moshoeshoe, mountain kingdom, geography, maps, history`
 
+**Comentario fijado:** `Which other country should be inside another one? (Only 3 exist!) 👇`
+
 ## Viernes — Ceuta & Melilla
-**Título:** `Why does Spain own two cities in Africa?`
+**Título:** `Why does Spain own two cities in Africa? 🇪🇸🇲🇦`
 **Descripción:**
 ```
 Melilla was taken by Castile in 1497; Ceuta, Portuguese since 1415, stayed with Spain after 1640 and Portugal accepted it in 1668. Both were Spanish long before the 1912 protectorates over Morocco, and stayed Spanish when Morocco became independent in 1956. Morocco still claims them.
 
 Sources: Treaty of Lisbon (1668); Encyclopaedia Britannica, "Ceuta" and "Melilla".
-Map data: Natural Earth (public domain). Narration: AI voice.
+Speech bubbles are dramatizations of each side's position.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
 **Etiquetas:** `ceuta, melilla, spain, morocco, spain in africa, exclave, geography, maps, history`
+
+**Comentario fijado:** `Should cities like Ceuta and Melilla stay with the country that holds them, or the one around them? 👇`
 
 ---
 

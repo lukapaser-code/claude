@@ -38,6 +38,10 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
 - Close-ups (< 3000 km wide) use Natural Earth 10m automatically, so small places are real shapes.
 - Shaded relief draws automatically if `data/relieve/SR_50M.tif` exists; `relieve=False` turns it off per scene.
 - One orange protagonist per scene; gold for data; blue/green/violet for secondary countries.
+- Country characters (what the best map channels do, see `investigacion/mapas_dic/INFORME.md`): set
+  `banderas=True` on the video, add `caras` (eyes) on the protagonist and 1-2 `dice` bubbles per video with a
+  short joke that states the country's real position. Add "Speech bubbles are dramatizations" to the description,
+  and a pinned-comment question to the publishing guide.
 
 ## 4. Check before rendering
 1. `cd canal_mapas && SOLO_FRAMES=0.2,3,12,25,40 python semanaN.py <id>` → PNGs in `salida/tmp/<id>/`

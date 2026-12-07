@@ -92,6 +92,10 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
   Títulos centrados en y≈450, máximo 780 px de ancho; subtítulos en su propia franja: última línea en y=1440, centrados en x=470, máximo 680 px, 3 palabras, fondo oscuro.
   Revisar con `python zona_segura.py frame.png salida.png`.
 - Barra de progreso dorada arriba. Sin etiqueta de canal (la tapa la barra de YouTube).
+- **Países-personaje (desde el 07/12, ver `investigacion/mapas_dic/INFORME.md`):** el protagonista va con su
+  bandera (`banderas=True`), ojos que parpadean (`caras`) y 1–2 globos de diálogo por video (`dice`) con un chiste
+  corto que resuma la posición real del país. Los globos son dramatizaciones: decirlo en la descripción.
+  El brillo naranja sigue marcando al protagonista. Los países con color de significado ("grey", "red") no llevan bandera.
 
 **Voz:** Kokoro "am_michael" (inglés de EE. UU.), velocidad 1.05. Tono de documental: tranquilo, sin gritar.
 **Música:** pad/synth suave al 16% que baja cuando habla la voz. Whoosh en cada cambio de escena.
@@ -108,7 +112,8 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
 **Video largo (8–12 min, horizontal 1920x1080)**: misma lógica, con 5–7 capítulos, un gancho que
 "abre un loop" en los primeros 30 s, y la pantalla final con 2 videos recomendados.
 
-**Títulos:** `Why is/does [lugar] [rasgo raro]?` · máximo 50 caracteres · un emoji de bandera al final como mucho.
+**Títulos:** `Why is/does [lugar] [rasgo raro]?` o `How [X] became [Y]` · máximo 50 caracteres + emojis de bandera al final.
+**Comentario fijado** en cada Short con una pregunta que invite a opinar.
 Ejemplos: *Why is Chile so long and thin?* · *Why does Russia own a piece of Europe?*
 
 **Miniaturas (largos):** el mapa a la izquierda con el país en naranja · 2 líneas a la derecha

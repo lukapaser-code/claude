@@ -4,7 +4,7 @@
 set -e
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 
-pip install -q kokoro-onnx soundfile scipy pycairo pillow numpy
+pip install -q kokoro-onnx soundfile scipy pycairo pillow numpy cairosvg requests
 
 mkdir -p ~/.fonts
 cp "$RAIZ"/canal_mapas/fonts/*.ttf ~/.fonts/

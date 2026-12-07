@@ -28,6 +28,10 @@ creditos(video) gives the lines for the YouTube description.
   anillos=[dict(ll, d, c)]                 pulsing ring on a place
   arcos=[dict(a, b, d, c)]                 curved path between two places, drawn progressively
   foto_completa=dict(src, d, t)            full-screen photo with slow zoom (instead of the map)
+  iconos=[dict(e, ll, c, d, r)]            glowing hexagon badge with a Twemoji icon (white), e.g. e="👑", c="gold"
+  marcas=[dict(t, ll, d, c, caja)]         dot + leader line + name above it (c="gold"/"white"); caja=True adds a
+                                           dashed square around the place
+  retratos=[..., silueta=True]             mystery silhouette instead of a photo (no src needed)
 Video key estilo="satelite": natural-color satellite-style basemap (data/satelite/, from Natural Earth NE1 or
 NASA Blue Marble, both public domain) with thin white borders instead of the flat vector map.
 Video key subs="karaoke" (default): one line, big italic white captions, the word being spoken in gold.
@@ -518,6 +522,123 @@ def subtitulos_karaoke(ctx, t, subs):
     ctx.restore()
 
 
+# ------------------------------------------------------------------ Twemoji icons (CC BY 4.0)
+_iconos = {}
+
+
+def icono(e, tam=200, blanco=True):
+    """Twemoji icon as a cairo surface (white silhouette by default). Downloads the SVG once to data/iconos/."""
+    clave = (e, tam, blanco)
+    if clave not in _iconos:
+        import io
+        import cairosvg
+        codigo = "-".join(f"{ord(c):x}" for c in e if ord(c) != 0xFE0F)
+        carpeta = os.path.join(B.AQUI, "data", "iconos")
+        ruta = os.path.join(carpeta, f"{codigo}.svg")
+        if not os.path.exists(ruta):
+            import requests
+            os.makedirs(carpeta, exist_ok=True)
+            r = requests.get(f"https://raw.githubusercontent.com/jdecked/twemoji/main/assets/svg/{codigo}.svg", timeout=30)
+            r.raise_for_status()
+            open(ruta, "wb").write(r.content)
+        sup = cairo.ImageSurface.create_from_png(io.BytesIO(cairosvg.svg2png(url=ruta, output_width=tam, output_height=tam)))
+        if blanco:
+            blanca = cairo.ImageSurface(cairo.FORMAT_ARGB32, tam, tam)
+            c2 = cairo.Context(blanca)
+            c2.set_source_rgba(1, 1, 1, 1)
+            c2.mask_surface(sup, 0, 0)
+            sup = blanca
+        _iconos[clave] = sup
+    return _iconos[clave]
+
+
+def hexagono(ctx, x, y, r):
+    ctx.new_path()
+    for k in range(6):
+        ang = math.radians(60 * k - 90)
+        (ctx.move_to if k == 0 else ctx.line_to)(x + r * math.cos(ang), y + r * math.sin(ang))
+    ctx.close_path()
+
+
+def insignia(ctx, x, y, e, color, a, r=130):
+    """Glowing hexagon badge with a white icon (GeoGlobeTales style)."""
+    esc = B.ease_back(min(a, 1.0))
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(esc, esc)
+    for rr, al in ((r + 40, 0.10), (r + 22, 0.18), (r + 8, 0.30)):
+        hexagono(ctx, 0, 0, rr)
+        ctx.set_source_rgba(*color[:3], al * a)
+        ctx.fill()
+    hexagono(ctx, 0, 0, r)
+    g = cairo.LinearGradient(0, -r, 0, r)
+    g.add_color_stop_rgba(0, *[min(1, c * 1.25) for c in color[:3]], 0.92 * a)
+    g.add_color_stop_rgba(1, *[c * 0.75 for c in color[:3]], 0.92 * a)
+    ctx.set_source(g)
+    ctx.fill()
+    hexagono(ctx, 0, 0, r * 0.86)
+    ctx.set_source_rgba(1, 1, 1, 0.8 * a)
+    ctx.set_line_width(4)
+    ctx.stroke()
+    tam = int(r * 1.0)
+    ctx.set_source_surface(icono(e, tam), -tam / 2, -tam / 2)
+    ctx.paint_with_alpha(a)
+    ctx.restore()
+
+
+def marca(ctx, txt, x, y, a, color, caja=False, t=0.0):
+    """Dot on the place, thin leader line up, name above (yellow or white), optional dashed square."""
+    largo = 150 * B.suave(a * 1.5)
+    ctx.set_source_rgba(*color[:3], a)
+    ctx.set_line_width(4)
+    ctx.move_to(x, y)
+    ctx.line_to(x, y - largo)
+    ctx.stroke()
+    ctx.new_path()
+    ctx.arc(x, y, 13, 0, 2 * math.pi)
+    ctx.set_source_rgba(1, 1, 1, a)
+    ctx.fill()
+    if caja:
+        lado = 120
+        ctx.save()
+        ctx.set_dash([18, 12], t * 40)
+        ctx.rectangle(x - lado / 2, y - lado / 2, lado, lado)
+        ctx.set_source_rgba(1, 1, 1, 0.95 * a)
+        ctx.set_line_width(5)
+        ctx.stroke()
+        ctx.restore()
+    if a > 0.4:
+        ctx.select_font_face(B.FONT_UI, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        tam = 62
+        ctx.set_font_size(tam)
+        ext = ctx.text_extents(txt)
+        tx = min(max(x, 110 + ext.width / 2), 840 - ext.width / 2)
+        for dx, dy, cc in ((4, 5, (0, 0, 0, 0.7 * a)), (0, 0, (*color[:3], a))):
+            ctx.move_to(tx - ext.width / 2 - ext.x_bearing + dx, y - largo - 22 + dy)
+            ctx.set_source_rgba(*cc)
+            ctx.show_text(txt)
+
+
+def silueta(ctx, x, y, r, a):
+    ctx.save()
+    ctx.new_path()
+    ctx.arc(x, y, r, 0, 2 * math.pi)
+    ctx.clip()
+    g = cairo.LinearGradient(0, y - r, 0, y + r)
+    g.add_color_stop_rgba(0, 0.16, 0.36, 0.4, a)
+    g.add_color_stop_rgba(1, 0.05, 0.15, 0.18, a)
+    ctx.set_source(g)
+    ctx.paint()
+    ctx.set_source_rgba(0, 0, 0, a)
+    ctx.new_path()
+    ctx.arc(x, y - r * 0.18, r * 0.34, 0, 2 * math.pi)
+    ctx.fill()
+    ctx.new_path()
+    ctx.arc(x, y + r * 0.95, r * 0.75, math.pi, 2 * math.pi)
+    ctx.fill()
+    ctx.restore()
+
+
 _banderas = {}
 
 
@@ -530,10 +651,46 @@ def bandera(a3):
             import io
             import cairosvg
             png = cairosvg.svg2png(url=ruta, output_width=1200, output_height=900)
-            _banderas[a3] = cairo.ImageSurface.create_from_png(io.BytesIO(png))
+            _banderas[a3] = ondear(cairo.ImageSurface.create_from_png(io.BytesIO(png)))
         else:
             _banderas[a3] = None
     return _banderas[a3]
+
+
+def ondear(sup):
+    """Make a flat flag look like waving cloth: sideways ripple plus light and shadow folds."""
+    w, h = sup.get_width(), sup.get_height()
+    a = np.ndarray((h, w, 4), np.uint8, sup.get_data(), strides=(sup.get_stride(), 4, 1)).astype(np.float32)
+    xs = np.arange(w, dtype=np.float32)
+    ys = np.arange(h, dtype=np.float32)[:, None]
+    fase = xs / w * 2 * math.pi * 2.2 + ys / h * 1.2
+    desp = (np.sin(fase) * h * 0.025).astype(np.int64)
+    filas = np.clip(ys.astype(np.int64) + desp, 0, h - 1)
+    a = a[filas, xs.astype(np.int64)[None, :]]
+    luz = 1.0 + 0.22 * np.cos(fase)[..., None]
+    a[..., :3] = np.clip(a[..., :3] * luz, 0, 255)
+    out = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+    dst = np.ndarray((h, w, 4), np.uint8, out.get_data(), strides=(out.get_stride(), 4, 1))
+    dst[:] = a.astype(np.uint8)
+    out.mark_dirty()
+    return out
+
+
+def sombra_region(ctx, cam, rings, a=1.0):
+    """Drop shadow under a region, for the 3D 'sticker' look."""
+    ctx.save()
+    ctx.translate(8, 12)
+    for w, al in ((22, 0.12), (12, 0.2), (0, 0.35)):
+        ctx.new_path()
+        B.ruta_anillos(ctx, cam, rings)
+        ctx.set_source_rgba(0, 0, 0, al * a)
+        if w:
+            ctx.set_line_width(w)
+            ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+            ctx.stroke()
+        else:
+            ctx.fill()
+    ctx.restore()
 
 
 def rellenar_bandera(ctx, cam, key, alpha, borde=(1, 1, 1, 0.5)):
@@ -754,14 +911,17 @@ def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1
         B.fondo(ctx, cam)
         B.mundo(ctx, cam)
     for key, c in colores.items():
-        if sat and c not in ("grey", "red"):  # satellite: only the protagonist wears a flag; neighbours get a tint
-            rellenar(ctx, cam, key, col(c, 0.18 * a_esc + 0.06), (1, 1, 1, 0.5))
+        if sat and c not in ("grey",):  # satellite: strong color with a soft glow (GeoGlobeTales style)
+            rellenar(ctx, cam, key, col(c, 0.55 * a_esc + 0.15), (1, 1, 1, 0.55))
+            brillo(ctx, cam, key, 0.5 * a_esc, col(c))
             continue
         if banderas and c not in ("grey", "red") and rellenar_bandera(ctx, cam, key, 0.25 * a_esc + 0.15,
                                                                       (1, 1, 1, 0.3)):
             continue
         rellenar(ctx, cam, key, col(c, (0.35 if sat else 0.6) * a_esc + 0.15))
     for key in prota:
+        if sat:
+            sombra_region(ctx, cam, region(key, cam))
         if not (banderas and rellenar_bandera(ctx, cam, key, 1.0, (1, 1, 1, 0.9))):
             rellenar(ctx, cam, key, B.CHILE, (1, 1, 1, 0.6))
     if relieve:
@@ -856,10 +1016,31 @@ def dibujar(ctx, t, escenas, total):
             ctx.restore()
             if fc.get("t"):
                 B.etiqueta(ctx, fc["t"], 470, 1250, B.GOLD, a, 38)
+    for mk in e.get("marcas", []):
+        a = aparece(mk.get("d", 0.4), 0.5)
+        if a > 0:
+            marca(ctx, mk["t"], *cam.xy(*mk["ll"]), a, col(mk.get("c", "gold")), mk.get("caja", False), t)
+    for ic in e.get("iconos", []):
+        a = aparece(ic.get("d", 0.5), 0.35)
+        if a > 0:
+            insignia(ctx, *cam.xy(*ic["ll"]), ic["e"], col(ic.get("c", "gold")), a, ic.get("r", 120))
     for r in e.get("retratos", []):
         a = aparece(r.get("d", 0.5), 0.4)
         if a > 0:
-            retrato(ctx, *cam.xy(*r["ll"]), r.get("r", 95), ta, a, r["src"], r.get("t"))
+            x_, y_ = cam.xy(*r["ll"])
+            rr = r.get("r", 95)
+            if r.get("silueta"):
+                for gw, ga in ((26, 0.15), (14, 0.3), (6, 0.9)):
+                    ctx.new_path()
+                    ctx.arc(x_, y_, rr + gw / 2, 0, 2 * math.pi)
+                    ctx.set_source_rgba(1, 1, 1, ga * a)
+                    ctx.set_line_width(gw)
+                    ctx.stroke()
+                silueta(ctx, x_, y_, rr, a)
+                if r.get("t"):
+                    B.etiqueta(ctx, r["t"], x_, y_ + rr + 34, B.WHITE, a, 34)
+            else:
+                retrato(ctx, x_, y_, rr, ta, a, r["src"], r.get("t"))
     fotos_e = e.get("fotos", [])
     if fotos_e:
         a_osc = max(aparece(f.get("d", 0.5), 0.4) for f in fotos_e)
@@ -947,7 +1128,7 @@ def producir(v):
     for i, (ini, dur, a) in enumerate(pistas):
         vis = PORTADA_S if i == 0 else ini - 0.2
         e_ = v["escenas"][i]
-        for g in e_.get("dice", []) + e_.get("fotos", []) + e_.get("retratos", []):
+        for g in e_.get("dice", []) + e_.get("fotos", []) + e_.get("retratos", []) + e_.get("iconos", []):
             pp = B.P.pop()
             q = int((vis + g.get("d", 0.5 if "src" in g else 0.8)) * SR)
             sfx[q:q + len(pp)] += pp[: max(n - q, 0)] * 1.6

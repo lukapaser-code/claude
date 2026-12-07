@@ -50,7 +50,7 @@ Many of Africa's borders were set by European powers in the 1880s–1890s, after
 
 Sources: OAU Resolution AHG/Res. 16(I), Cairo, 1964; Anglo-Egyptian Agreement (1899).
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Icons: Twemoji (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
@@ -66,7 +66,7 @@ The Gambia is about 320 km long but never more than ~50 km wide, and almost enti
 
 Sources: Anglo-French Convention of 10 August 1889; The Gambia–Senegal border.
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Icons: Twemoji (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
@@ -82,7 +82,7 @@ Lesotho is one of only three countries completely surrounded by another (with Sa
 
 Sources: Encyclopaedia Britannica, "Lesotho"; Geography of Lesotho.
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Icons: Twemoji (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
@@ -98,7 +98,7 @@ Melilla was taken by Castile in 1497; Ceuta, Portuguese since 1415, stayed with 
 
 Sources: Treaty of Lisbon (1668); Encyclopaedia Britannica, "Ceuta" and "Melilla".
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Icons: Twemoji (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```

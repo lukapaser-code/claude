@@ -102,6 +102,10 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
   Subtítulos karaoke: una línea grande en itálica, la palabra que se dice en dorado. Crédito en la descripción:
   "Satellite map texture: Solar System Scope (CC BY 4.0)." En los acercamientos (< 1000 km) la textura de 4096 px
   se ve borrosa: en el entorno "claude" bajar Natural Earth NE1_HR (dominio público, 21600 px).
+- **Recursos de GeoGlobeTales (07/12):** insignias hexagonales con brillo e ícono blanco (`iconos`, Twemoji CC BY 4.0),
+  banderas que flamean con sombra tipo sticker (automático en `estilo="satelite"`), países secundarios con color
+  fuerte y brillo, marcas con punto + línea + nombre y recuadro punteado opcional (`marcas`), retratos en círculo
+  con aro blanco o silueta misteriosa (`retratos`, `silueta=True`). Crédito: "Icons: Twemoji (CC BY 4.0)."
 - **Fotos (desde el 07/12):** 1–2 por Short en el momento clave, como tarjeta polaroid (`fotos`) o retrato en el
   mapa (`retratos`). Solo de Wikimedia Commons con licencia libre, vía `python fotos.py`; créditos en la
   descripción con `motor.creditos(video)`. Nunca capturas de Google Maps/Earth, Getty ni de otros videos.

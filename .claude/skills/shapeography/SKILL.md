@@ -44,6 +44,9 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
   and a pinned-comment question to the publishing guide.
 - Default look since 07/12: `estilo="satelite"` (satellite basemap) + karaoke captions (default) + `carteles`,
   `curvas`, `anillos`, `arcos`. Credit "Satellite map texture: Solar System Scope (CC BY 4.0)" in the description.
+- GeoGlobeTales kit: `iconos` (glowing hexagon + white Twemoji icon), `marcas` (dot, leader line, name, optional
+  dashed box), `retratos` with `silueta=True`; waving flags + sticker shadow come automatically in satellite style.
+  Add "Icons: Twemoji (CC BY 4.0)." to the description when icons are used.
 - Photos: 1-2 per Short at the key moment (`fotos` polaroid card, `retratos` round portrait on the map).
   Get them with `python fotos.py buscar "..."` / `bajar "File:..." name.jpg` (Wikimedia Commons, free licenses only;
   needs commons.wikimedia.org + upload.wikimedia.org in the environment) and put `motor.creditos(video)` in the description.

@@ -42,5 +42,8 @@ y usar la skill `yt-retention`.
 ## Otros
 - `canal_gta6/`: primer intento (Shorts en español sobre GTA 6, motor PIL). Pausado.
 - `investigacion/`: estudios de nichos y outliers. `.claude/skills/`: HyperFrames y yt-* (MIT, Jake Schincariol).
+- Skill `watch` (`.claude/skills/watch/`, MIT, Bradley Bonanno, de github.com/bradautomates/claude-video): mira un
+  video (cuadros + transcripción). Acá anda con MP4 locales (los nuestros o los que mande el usuario) usando
+  `--engine local`; con links de YouTube falla porque youtube.com está bloqueado. Sin Whisper ni clave de Gemini.
 - No subir ni reutilizar videos de otros creadores: se analizan, no se copian.
 - Rama de trabajo: `claude/youtube-gta6-trends-sooyeb`.

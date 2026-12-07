@@ -18,6 +18,11 @@ Scene keys:
   relieve=False                            turn off the shaded relief for this scene
   caras=[dict(ll, s, mira)]                cartoon eyes on a country (blink; mira = look direction in px (dx, dy))
   dice=[dict(t, ll, d, o)]                 speech bubble pointing at ll, offset o=(dx, dy) px; pop sound
+  fotos=[dict(src, d, t, pos, ancho, rot)]  framed photo card (polaroid) with slow zoom; src in data/fotos/
+                                           pos: "centro" (default), "izq", "der"; t = caption under the photo
+  retratos=[dict(src, ll, t, d, r)]        round portrait pinned to a map point, with a name tag
+Photos come from Wikimedia Commons via fotos.py, which records author and license in data/fotos/creditos.json;
+creditos(video) gives the lines for the YouTube description.
 Video key banderas=True: protagonist and secondary countries are filled with their flag
 (except colors "grey" / "red", which carry meaning). Flags: lipis/flag-icons (MIT), data/banderas/.
   cta=True                                 subscribe button
@@ -432,6 +437,105 @@ def globo(ctx, x, y, txt, a, o=(0, -170)):
     ctx.restore()
 
 
+_fotos = {}
+
+
+def foto(src):
+    """Photo as a cairo surface (cached). src: file name in data/fotos/ or a path."""
+    if src not in _fotos:
+        from PIL import Image
+        ruta = src if os.path.isabs(src) else os.path.join(B.AQUI, "data", "fotos", src)
+        im = Image.open(ruta).convert("RGB")
+        im.thumbnail((1400, 1400))
+        a = np.array(im)
+        bgra = np.dstack([a[..., 2], a[..., 1], a[..., 0], np.full(a.shape[:2], 255, np.uint8)]).copy()
+        _fotos[src] = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, im.width, im.height)
+        _fotos[src + "#datos"] = bgra  # keep the buffer alive
+    return _fotos[src]
+
+
+def _pintar_recorte(ctx, sup, x, y, w, h, zoom):
+    """Paint sup covering the box (x, y, w, h), scaled up by zoom around the center (Ken Burns)."""
+    sw, sh = sup.get_width(), sup.get_height()
+    k = max(w / sw, h / sh) * zoom
+    ctx.save()
+    ctx.rectangle(x, y, w, h)
+    ctx.clip()
+    ctx.translate(x + w / 2 - sw * k / 2, y + h / 2 - sh * k / 2)
+    ctx.scale(k, k)
+    ctx.set_source_surface(sup, 0, 0)
+    ctx.get_source().set_filter(cairo.FILTER_GOOD)
+    ctx.paint()
+    ctx.restore()
+
+
+def tarjeta_foto(ctx, f, ta, a):
+    """Polaroid-style photo card inside the Shorts safe zone, popping in and slowly zooming."""
+    sup = foto(f["src"])
+    ancho = f.get("ancho", 640)
+    sw, sh = sup.get_width(), sup.get_height()
+    alto = min(ancho * sh / sw, 560)
+    marco, pie = 18, (70 if f.get("t") else 18)
+    cw, ch = ancho + 2 * marco, alto + marco + pie
+    cx = {"izq": 110 + cw / 2, "der": 840 - cw / 2}.get(f.get("pos", "centro"), 470)
+    cy = 560 + (700 - ch) / 2 + ch / 2
+    esc = B.ease_back(min(a, 1.0))
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(math.radians(f.get("rot", -2.5)))
+    ctx.scale(esc, esc)
+    ctx.translate(-cw / 2, -ch / 2)
+    ctx.set_source_rgba(0, 0, 0, 0.45 * a)  # shadow
+    B.redondeado(ctx, 10, 14, cw, ch, 10)
+    ctx.fill()
+    ctx.set_source_rgba(0.96, 0.94, 0.9, a)
+    B.redondeado(ctx, 0, 0, cw, ch, 10)
+    ctx.fill()
+    _pintar_recorte(ctx, sup, marco, marco, ancho, alto, 1.0 + 0.04 * max(ta - f.get("d", 0.5), 0))
+    if f.get("t"):
+        ctx.select_font_face(B.FONT_UI, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        ctx.set_font_size(36)
+        ext = ctx.text_extents(f["t"])
+        ctx.set_source_rgba(0.1, 0.1, 0.12, a)
+        ctx.move_to(cw / 2 - ext.width / 2 - ext.x_bearing, marco + alto + pie / 2 + 13)
+        ctx.show_text(f["t"])
+    ctx.restore()
+
+
+def retrato(ctx, x, y, r, ta, a, src, nombre=None):
+    """Round portrait with a gold ring and an optional name tag."""
+    esc = B.ease_back(min(a, 1.0))
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(esc, esc)
+    ctx.new_path()
+    ctx.arc(0, 0, r + 10, 0, 2 * math.pi)
+    ctx.set_source_rgba(*B.GOLD[:3], a)
+    ctx.fill()
+    ctx.new_path()
+    ctx.arc(0, 0, r, 0, 2 * math.pi)
+    ctx.clip()
+    _pintar_recorte(ctx, foto(src), -r, -r, 2 * r, 2 * r, 1.0 + 0.03 * ta)
+    ctx.restore()
+    if nombre:
+        B.etiqueta(ctx, nombre, x, y + r * esc + 34, B.GOLD, a, 34)
+
+
+def creditos(v):
+    """Credit lines for the photos a video uses (from data/fotos/creditos.json)."""
+    import json
+    ruta = os.path.join(B.AQUI, "data", "fotos", "creditos.json")
+    datos = json.load(open(ruta)) if os.path.exists(ruta) else {}
+    usadas = []
+    for e in v["escenas"]:
+        usadas += [f["src"] for f in e.get("fotos", []) + e.get("retratos", [])]
+    out = []
+    for src in dict.fromkeys(usadas):
+        c = datos.get(src)
+        out.append(f'{c["titulo"]}: {c["autor"]}, {c["licencia"]}, via Wikimedia Commons' if c else f"{src}: (sin crédito)")
+    return out
+
+
 def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0, banderas=False):
     B.fondo(ctx, cam)
     B.mundo(ctx, cam)
@@ -506,6 +610,19 @@ def dibujar(ctx, t, escenas, total):
         else:
             B.etiqueta(ctx, et["t"], x, y, col(et.get("c", "gold")), a, et.get("size", 34))
 
+    for r in e.get("retratos", []):
+        a = aparece(r.get("d", 0.5), 0.4)
+        if a > 0:
+            retrato(ctx, *cam.xy(*r["ll"]), r.get("r", 95), ta, a, r["src"], r.get("t"))
+    fotos_e = e.get("fotos", [])
+    if fotos_e:
+        a_osc = max(aparece(f.get("d", 0.5), 0.4) for f in fotos_e)
+        ctx.set_source_rgba(0.02, 0.04, 0.07, 0.45 * a_osc)  # dim the map behind the photo
+        ctx.paint()
+    for f in fotos_e:
+        a = aparece(f.get("d", 0.5), 0.4)
+        if a > 0:
+            tarjeta_foto(ctx, f, ta, a)
     for c in e.get("caras", []):
         a = aparece(c.get("d", 0.2), 0.3)
         if a > 0:
@@ -583,9 +700,10 @@ def producir(v):
             sfx[q:q + len(w)] += w[: n - q]
     for i, (ini, dur, a) in enumerate(pistas):
         vis = PORTADA_S if i == 0 else ini - 0.2
-        for g in v["escenas"][i].get("dice", []):
+        e_ = v["escenas"][i]
+        for g in e_.get("dice", []) + e_.get("fotos", []) + e_.get("retratos", []):
             pp = B.P.pop()
-            q = int((vis + g.get("d", 0.8)) * SR)
+            q = int((vis + g.get("d", 0.5 if "src" in g else 0.8)) * SR)
             sfx[q:q + len(pp)] += pp[: max(n - q, 0)] * 1.6
     voz /= np.max(np.abs(voz)) + 1e-6
     env = np.convolve(np.abs(voz), np.ones(int(0.15 * SR)) / int(0.15 * SR), mode="same")

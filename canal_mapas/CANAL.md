@@ -96,6 +96,9 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
   bandera (`banderas=True`), ojos que parpadean (`caras`) y 1–2 globos de diálogo por video (`dice`) con un chiste
   corto que resuma la posición real del país. Los globos son dramatizaciones: decirlo en la descripción.
   El brillo naranja sigue marcando al protagonista. Los países con color de significado ("grey", "red") no llevan bandera.
+- **Fotos (desde el 07/12):** 1–2 por Short en el momento clave, como tarjeta polaroid (`fotos`) o retrato en el
+  mapa (`retratos`). Solo de Wikimedia Commons con licencia libre, vía `python fotos.py`; créditos en la
+  descripción con `motor.creditos(video)`. Nunca capturas de Google Maps/Earth, Getty ni de otros videos.
 
 **Voz:** Kokoro "am_michael" (inglés de EE. UU.), velocidad 1.05. Tono de documental: tranquilo, sin gritar.
 **Música:** pad/synth suave al 16% que baja cuando habla la voz. Whoosh en cada cambio de escena.
@@ -122,6 +125,10 @@ Ejemplos: *Why is Chile so long and thin?* · *Why does Russia own a piece of Eu
 **Bloque base de la descripción:**
 ```
 [1–2 frases con la respuesta corta]
+
+The facts:
+• [dato con cifra]
+• [dato con cifra]
 
 Sources: [lista]
 Map data: Natural Earth (public domain). Narration: AI voice.
@@ -180,6 +187,12 @@ de Shorts en 90 días). Los Shorts traen suscriptores; los largos traen horas y 
 21. Why is Venice built on water?
 22. Why did Kazakhstan move its capital north?
 23. Why does China use only one time zone?
+
+**"What if" (formato que más rinde en otros canales, ver `investigacion/mapas_dic2/INFORME.md`)**
+31. What if the Andes didn't exist?
+32. What if Kaliningrad joined Lithuania?
+33. What if Africa's borders followed its peoples?
+34. How many Uruguays fit in Brazil? / Argentina on top of Europe
 
 **Historia en el mapa**
 24. Why does Brazil speak Portuguese? (Tratado de Tordesillas)

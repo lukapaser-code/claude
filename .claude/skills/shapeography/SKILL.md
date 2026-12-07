@@ -42,6 +42,9 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
   `banderas=True` on the video, add `caras` (eyes) on the protagonist and 1-2 `dice` bubbles per video with a
   short joke that states the country's real position. Add "Speech bubbles are dramatizations" to the description,
   and a pinned-comment question to the publishing guide.
+- Photos: 1-2 per Short at the key moment (`fotos` polaroid card, `retratos` round portrait on the map).
+  Get them with `python fotos.py buscar "..."` / `bajar "File:..." name.jpg` (Wikimedia Commons, free licenses only;
+  needs commons.wikimedia.org + upload.wikimedia.org in the environment) and put `motor.creditos(video)` in the description.
 
 ## 4. Check before rendering
 1. `cd canal_mapas && SOLO_FRAMES=0.2,3,12,25,40 python semanaN.py <id>` → PNGs in `salida/tmp/<id>/`

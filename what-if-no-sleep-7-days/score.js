@@ -101,25 +101,34 @@
   markers.record = ev.record;
   markers.collapse = { t: ev.collapse, sync: 'av' };
 
-  // ---------- the words ----------
-  const day = (d, a, b, text) => ({ t: T(dayBar(d) + a, b), end: T(dayBar(d) + 3) - 0.15, text });
-  const subtitles = [
-    { t: T(0, 0.5), end: T(1) - 0.1, text: 'By day 4…' },
-    { t: T(1), end: ev.title - 0.15, text: 'you start seeing things that aren\'t there.' },
-    day(1, 0, 1, 'You feel slow and clumsy. Your reactions are as bad as someone who\'s had a few drinks.'),
-    day(2, 0, 1, 'Microsleeps begin: your brain switches off for seconds… without you noticing.'),
-    day(3, 0, 1, 'Your mood crashes. Tiny things make you angry… or make you cry.'),
-    day(4, 0, 1, 'The walls seem to breathe. Shadows start to look like people.'),
-    day(5, 0, 1, 'Your memory breaks. What did you do an hour ago? No idea.'),
-    day(6, 0, 1, 'Your hands shake, your words slur, and your body struggles to fight off germs.'),
-    day(7, 0, 1, 'Confusion. Paranoia. Your brain is running on empty.'),
-    { t: T(25, 1), end: ev.collapse - 0.2, text: 'The record is about 11 days (Randy Gardner, 1964). Doctors say: never try it.' },
+  // ---------- the voiceover (assets/voice.mp3, ElevenLabs) ----------
+  // src = [start, end] of each line inside the voice file (found from its pauses);
+  // at = where the line starts in the film. Subtitles follow the voice exactly.
+  const VO_LINES = [
+    { src: [0.00, 3.30], at: 0.80, text: 'By day four… you start seeing things that aren\'t there.' },
+    { src: [4.14, 6.87], at: 6.00, text: 'What if you didn\'t sleep… for seven days?' },
+    { src: [7.80, 13.44], at: ev.day[1] + 0.15, text: 'Day one. You feel slow and clumsy. Your reactions are as bad as someone who\'s had a few drinks.' },
+    { src: [14.17, 20.17], at: ev.day[2] + 0.15, text: 'Day two. Microsleeps begin. Your brain switches off for a few seconds… and you don\'t even notice.' },
+    { src: [20.82, 26.84], at: ev.day[3] + 0.15, text: 'Day three. Your mood crashes. Tiny things make you angry… or make you cry.' },
+    { src: [27.54, 32.56], at: ev.day[4] + 0.15, text: 'Day four. The walls seem to breathe… and the shadows start to look like people.' },
+    { src: [33.22, 38.56], at: ev.day[5] + 0.15, text: 'Day five. Your memory breaks. What did you do an hour ago? No idea.' },
+    { src: [39.20, 45.30], at: ev.day[6] + 0.15, text: 'Day six. Your hands shake, your words slur, and your body struggles to fight off germs.' },
+    { src: [45.84, 50.59], at: ev.day[7] + 0.15, text: 'Day seven. Confusion. Paranoia. Your brain is running on empty.' },
+    { src: [51.12, 55.63], at: ev.record + 0.25, text: 'The record? About eleven days. And doctors say: never try it.' },
+    { src: [56.12, 61.57], at: ev.collapse + 0.9, text: 'So… how long could YOU last? Tell me in the comments. And subscribe for more What If.' },
   ];
+  const VO_PAD = [0.06, 0.2]; // a breath before, a tail after each slice
+  VO_LINES.forEach((l) => { l.dur = l.src[1] - l.src[0]; l.end = l.at + l.dur; });
+  const subtitles = VO_LINES.map((l, i) => {
+    const next = VO_LINES[i + 1];
+    const hold = Math.min(l.end + 0.9, next ? next.at - 0.2 : DURATION - 1);
+    return { t: l.at, end: hold, text: l.text };
+  });
   const DAYTXT = ['', 'Feeling slow', 'Microsleeps', 'Mood crash', 'Hallucinations', 'Memory fails', 'Body breaks down', 'Running on empty'];
 
   const SCORE = {
     FPS, FORMAT, W, H, SAFE, WIDE, DURATION, clock, T, BEAT, BAR, S, m, chords, chordAt, HOOK, ev, markers,
-    dayBar, dayAt, DAY0, DAYLEN, musicbox, lead, ticks, hearts, snaps, drops, shadows, questions, subtitles, DAYTXT, counter, counterTicks,
+    dayBar, dayAt, DAY0, DAYLEN, musicbox, lead, ticks, hearts, snaps, drops, shadows, questions, subtitles, DAYTXT, counter, counterTicks, VO_LINES, VO_PAD,
   };
   if (node) module.exports = SCORE; else globalThis.SCORE = SCORE;
 })();

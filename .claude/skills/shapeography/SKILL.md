@@ -42,6 +42,8 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
   `banderas=True` on the video, add `caras` (eyes) on the protagonist and 1-2 `dice` bubbles per video with a
   short joke that states the country's real position. Add "Speech bubbles are dramatizations" to the description,
   and a pinned-comment question to the publishing guide.
+- Default look since 07/12: `estilo="satelite"` (satellite basemap) + karaoke captions (default) + `carteles`,
+  `curvas`, `anillos`, `arcos`. Credit "Satellite map texture: Solar System Scope (CC BY 4.0)" in the description.
 - Photos: 1-2 per Short at the key moment (`fotos` polaroid card, `retratos` round portrait on the map).
   Get them with `python fotos.py buscar "..."` / `bajar "File:..." name.jpg` (Wikimedia Commons, free licenses only;
   needs commons.wikimedia.org + upload.wikimedia.org in the environment) and put `motor.creditos(video)` in the description.

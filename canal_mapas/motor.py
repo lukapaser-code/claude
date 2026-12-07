@@ -23,6 +23,14 @@ Scene keys:
   retratos=[dict(src, ll, t, d, r)]        round portrait pinned to a map point, with a name tag
 Photos come from Wikimedia Commons via fotos.py, which records author and license in data/fotos/creditos.json;
 creditos(video) gives the lines for the YouTube description.
+  curvas=[dict(ll, d, desde)]               big white curved arrow with shadow pointing at ll (desde: "der"/"izq")
+  carteles=[dict(t, ll, d)]                boxed label high on screen with a leader line down to ll
+  anillos=[dict(ll, d, c)]                 pulsing ring on a place
+  arcos=[dict(a, b, d, c)]                 curved path between two places, drawn progressively
+  foto_completa=dict(src, d, t)            full-screen photo with slow zoom (instead of the map)
+Video key estilo="satelite": natural-color satellite-style basemap (data/satelite/, from Natural Earth NE1 or
+NASA Blue Marble, both public domain) with thin white borders instead of the flat vector map.
+Video key subs="karaoke" (default): one line, big italic white captions, the word being spoken in gold.
 Video key banderas=True: protagonist and secondary countries are filled with their flag
 (except colors "grey" / "red", which carry meaning). Flags: lipis/flag-icons (MIT), data/banderas/.
   cta=True                                 subscribe button
@@ -210,11 +218,12 @@ def rellenar(ctx, cam, key, color, borde=(1, 1, 1, 0.35)):
     ctx.stroke()
 
 
-def brillo(ctx, cam, key, a):
+def brillo(ctx, cam, key, a, color=None):
+    color = color or B.CHILE
     for w, k in ((24, 0.10), (12, 0.18), (5, 0.35)):
         ctx.new_path()
         B.ruta_anillos(ctx, cam, region(key, cam))
-        ctx.set_source_rgba(*B.CHILE[:3], k * a)
+        ctx.set_source_rgba(*color[:3], k * a)
         ctx.set_line_width(w)
         ctx.set_line_join(cairo.LINE_JOIN_ROUND)
         ctx.stroke()
@@ -238,6 +247,11 @@ def linea(ctx, cam, pts, color, prog, w=6, dash=None):
         acum += s
     if dash:
         ctx.set_dash(dash)
+    ctx.set_source_rgba(0, 0, 0, 0.55 * color[3])  # dark casing so lines read on light terrain too
+    ctx.set_line_width(w + 5)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.stroke_preserve()
     for ww, a in ((w * 3, 0.18), (w, 1.0)):
         ctx.set_source_rgba(*color[:3], color[3] * a)
         ctx.set_line_width(ww)
@@ -306,6 +320,201 @@ def titulo(ctx, txt, alpha, ta, color=B.WHITE):
     ctx.set_font_size(140)
     tam = 140 * min(1.0, 780 / max(ctx.text_extents(txt).width, 1))
     B.texto(ctx, txt, 0, 0, tam, color, borde=14, alpha=alpha)
+    ctx.restore()
+
+
+# ------------------------------------------------------------------ satellite basemap
+_sat = {}
+
+
+def satelite():
+    """Natural-color world raster as a memory-mapped (H, W, 3) uint8 array, or None."""
+    if "img" not in _sat:
+        carpeta = os.path.join(B.AQUI, "data", "satelite")
+        npy = os.path.join(carpeta, "mundo.npy")
+        if not os.path.exists(npy) and os.path.isdir(carpeta):
+            fuentes = sorted((f for f in os.listdir(carpeta) if f.lower().endswith((".tif", ".jpg", ".png"))),
+                             key=lambda f: -os.path.getsize(os.path.join(carpeta, f)))
+            if fuentes:
+                from PIL import Image
+                Image.MAX_IMAGE_PIXELS = None
+                np.save(npy, np.asarray(Image.open(os.path.join(carpeta, fuentes[0])).convert("RGB")))
+        _sat["img"] = np.load(npy, mmap_mode="r") if os.path.exists(npy) else None
+    return _sat["img"]
+
+
+def capa_satelite(ctx, cam, brillo_=0.82):
+    img = satelite()
+    hi, wi = img.shape[:2]
+    xs = np.arange(W, dtype=np.float32)
+    ys = np.arange(H, dtype=np.float32)
+    lon = cam.lon + (xs - W / 2) / (cam.k * 111.32 * cam.px_km)
+    lat = cam.lat - (ys - H * 0.47) / (110.57 * cam.px_km)
+    u = ((lon + 180) / 360 * wi - 0.5) % wi
+    v = np.clip((90 - lat) / 180 * hi - 0.5, 0, hi - 1.001)
+    u0 = np.floor(u).astype(np.int64)
+    v0 = np.floor(v).astype(np.int64)
+    fu = (u - u0)[None, :, None]
+    fv = (v - v0)[:, None, None]
+    u1 = (u0 + 1) % wi
+    filas0, filas1 = img[v0], img[v0 + 1]  # only the rows on screen are read from disk
+    p = (filas0[:, u0] * (1 - fu) + filas0[:, u1] * fu) * (1 - fv) + (filas1[:, u0] * (1 - fu) + filas1[:, u1] * fu) * fv
+    gris = p.mean(axis=2, keepdims=True)
+    p = gris + (p - gris) * 1.35  # more saturation
+    p = (p - 110) * 1.2 + 110  # more contrast
+    p = np.clip(p * brillo_, 0, 255).astype(np.uint8)
+    bgra = np.empty((H, W, 4), np.uint8)
+    bgra[..., 0], bgra[..., 1], bgra[..., 2], bgra[..., 3] = p[..., 2], p[..., 1], p[..., 0], 255
+    sup = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, W, H)
+    ctx.set_source_surface(sup, 0, 0)
+    ctx.paint()
+    # soft vignette top and bottom so titles and captions read well
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.45)
+    g.add_color_stop_rgba(0.3, 0, 0, 0, 0.0)
+    g.add_color_stop_rgba(0.62, 0, 0, 0, 0.0)
+    g.add_color_stop_rgba(1, 0, 0, 0, 0.5)
+    ctx.set_source(g)
+    ctx.paint()
+    ctx.new_path()
+    for pp in B.paises_para(cam).values():
+        B.ruta_anillos(ctx, cam, pp["rings"], pp["bbox"])
+    ctx.set_source_rgba(1, 1, 1, 0.28)
+    ctx.set_line_width(1.4)
+    ctx.stroke()
+
+
+# ------------------------------------------------------------------ WorldJike-style annotations
+def curva(ctx, x, y, a, desde="der"):
+    """Big white curved arrow with a drop shadow, sweeping in and pointing at (x, y)."""
+    sgn = 1 if desde == "der" else -1
+    x0, y0 = x + sgn * 330, y - 240
+    cx, cy = x + sgn * 60, y - 260
+    pr = min(a, 1.0)
+    for sombra in (True, False):
+        dx = 10 if sombra else 0
+        ctx.save()
+        ctx.translate(dx, dx)
+        col_ = (0, 0, 0, 0.45 * a) if sombra else (1, 1, 1, a)
+        # bezier from (x0, y0) to the tip, drawn up to pr
+        n = 30
+        pts = []
+        for i in range(n + 1):
+            tt = i / n * pr
+            bx = (1 - tt) ** 2 * x0 + 2 * (1 - tt) * tt * cx + tt ** 2 * (x + sgn * 40)
+            by = (1 - tt) ** 2 * y0 + 2 * (1 - tt) * tt * cy + tt ** 2 * (y - 40)
+            pts.append((bx, by))
+        ctx.new_path()
+        ctx.move_to(*pts[0])
+        for q in pts[1:]:
+            ctx.line_to(*q)
+        ctx.set_source_rgba(*col_)
+        ctx.set_line_width(34)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.stroke()
+        if pr > 0.95:
+            (ax, ay), (bx, by) = pts[-2], pts[-1]
+            ang = math.atan2(by - ay, bx - ax)
+            tipx, tipy = bx + math.cos(ang) * 55, by + math.sin(ang) * 55
+            ctx.new_path()
+            ctx.move_to(tipx, tipy)
+            ctx.line_to(bx + math.cos(ang + 1.9) * 60, by + math.sin(ang + 1.9) * 60)
+            ctx.line_to(bx + math.cos(ang - 1.9) * 60, by + math.sin(ang - 1.9) * 60)
+            ctx.close_path()
+            ctx.fill()
+        ctx.restore()
+
+
+def cartel(ctx, txt, x, y, a, y_caja=640):
+    """Boxed label (Anton, white frame) high on screen with a thin leader line down to (x, y)."""
+    ctx.select_font_face(B.FONT_TITLE)
+    ctx.set_font_size(88)
+    ext = ctx.text_extents(txt)
+    w, h = min(ext.width + 60, 720), 120
+    cx = min(max(x, 110 + w / 2), 840 - w / 2)
+    lin = B.suave(a * 1.6)
+    ctx.set_source_rgba(1, 1, 1, 0.9 * a)
+    ctx.set_line_width(4)
+    ctx.move_to(cx, y_caja + h / 2)
+    ctx.line_to(cx + (x - cx) * lin, y_caja + h / 2 + (y - y_caja - h / 2) * lin)
+    ctx.stroke()
+    ctx.new_path()
+    ctx.rectangle(cx - w / 2, y_caja - h / 2, w, h)
+    ctx.set_source_rgba(0, 0, 0, 0.35 * a)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(1, 1, 1, a)
+    ctx.set_line_width(6)
+    ctx.stroke()
+    B.texto(ctx, txt, cx, y_caja, 88 * min(1.0, 660 / max(ext.width, 1)), (1, 1, 1, 1), alpha=a)
+
+
+def anillo(ctx, x, y, t, a, color):
+    for k in range(2):
+        f = ((t * 0.8 + k * 0.5) % 1.0)
+        ctx.new_path()
+        ctx.arc(x, y, 18 + 70 * f, 0, 2 * math.pi)
+        ctx.set_source_rgba(*color[:3], a * (1 - f) * 0.9)
+        ctx.set_line_width(10)
+        ctx.stroke()
+    ctx.new_path()
+    ctx.arc(x, y, 18, 0, 2 * math.pi)
+    ctx.set_source_rgba(*color[:3], a)
+    ctx.fill()
+
+
+def arco(ctx, p0, p1, prog, color, a):
+    (x0, y0), (x1, y1) = p0, p1
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2 - 0.25 * math.dist(p0, p1)
+    ctx.new_path()
+    ctx.move_to(x0, y0)
+    n = 40
+    for i in range(1, int(n * prog) + 1):
+        tt = i / n
+        ctx.line_to((1 - tt) ** 2 * x0 + 2 * (1 - tt) * tt * mx + tt ** 2 * x1,
+                    (1 - tt) ** 2 * y0 + 2 * (1 - tt) * tt * my + tt ** 2 * y1)
+    ctx.set_source_rgba(*color[:3], 0.9 * a)
+    ctx.set_line_width(6)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.stroke()
+
+
+def subtitulos_karaoke(ctx, t, subs):
+    """One line, big italic white words with a black outline; the word being spoken turns gold."""
+    act = next((s for s in subs if s[0] <= t < s[1]), None)
+    if not act:
+        return
+    ini, fin, txt = act
+    palabras = txt.split(" ")
+    pesos = [len(p) + 2 for p in palabras]
+    tot = sum(pesos)
+    k, acum = 0, ini
+    for k, pz in enumerate(pesos):
+        acum += (fin - ini) * pz / tot
+        if t < acum:
+            break
+    tam = 88
+    ctx.select_font_face(B.FONT_UI, cairo.FONT_SLANT_ITALIC, cairo.FONT_WEIGHT_BOLD)
+    ctx.set_font_size(tam)
+    esp = ctx.text_extents(" ").x_advance + 6
+    anchos = [ctx.text_extents(p).x_advance for p in palabras]
+    total = sum(anchos) + esp * (len(palabras) - 1)
+    escala = min(1.0, 720 / total)
+    edad = t - ini
+    pop = 0.9 + 0.1 * B.ease_back(min(edad / 0.15, 1))
+    ctx.save()
+    ctx.translate(470, 1420)
+    ctx.scale(escala * pop, escala * pop)
+    x = -total / 2
+    for i, (p, w_) in enumerate(zip(palabras, anchos)):
+        ctx.move_to(x, 0)
+        ctx.text_path(p)
+        ctx.set_source_rgba(0, 0, 0, 1)
+        ctx.set_line_width(12)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke_preserve()
+        ctx.set_source_rgba(*(B.GOLD if i == k else B.WHITE)[:3], 1)
+        ctx.fill()
+        x += w_ + esp
     ctx.restore()
 
 
@@ -536,14 +745,22 @@ def creditos(v):
     return out
 
 
-def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0, banderas=False):
-    B.fondo(ctx, cam)
-    B.mundo(ctx, cam)
+def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0, banderas=False, estilo="vector"):
+    sat = estilo == "satelite" and satelite() is not None
+    if sat:
+        capa_satelite(ctx, cam)
+        relieve = False
+    else:
+        B.fondo(ctx, cam)
+        B.mundo(ctx, cam)
     for key, c in colores.items():
+        if sat and c not in ("grey", "red"):  # satellite: only the protagonist wears a flag; neighbours get a tint
+            rellenar(ctx, cam, key, col(c, 0.18 * a_esc + 0.06), (1, 1, 1, 0.5))
+            continue
         if banderas and c not in ("grey", "red") and rellenar_bandera(ctx, cam, key, 0.25 * a_esc + 0.15,
                                                                       (1, 1, 1, 0.3)):
             continue
-        rellenar(ctx, cam, key, col(c, 0.6 * a_esc + 0.15))
+        rellenar(ctx, cam, key, col(c, (0.35 if sat else 0.6) * a_esc + 0.15))
     for key in prota:
         if not (banderas and rellenar_bandera(ctx, cam, key, 1.0, (1, 1, 1, 0.9))):
             rellenar(ctx, cam, key, B.CHILE, (1, 1, 1, 0.6))
@@ -555,7 +772,7 @@ def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1
         ctx.set_source_rgba(*col(lg.get("c", "blue"))[:3], 0.85 * a_lagos)
         ctx.fill()
     for key in prota:
-        brillo(ctx, cam, key, 0.6 + 0.4 * a_esc)
+        brillo(ctx, cam, key, 0.6 + 0.4 * a_esc, B.GOLD if sat else B.CHILE)
 
 
 def dibujar(ctx, t, escenas, total):
@@ -567,7 +784,16 @@ def dibujar(ctx, t, escenas, total):
     aparece = lambda d, dur=0.45: B.suave((ta - d) / dur)  # noqa: E731
 
     mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), aparece(0.1, 0.5),
-              e.get("relieve", True), e.get("lagos", []), aparece(0.3, 0.8), e.get("banderas", False))
+              e.get("relieve", True), e.get("lagos", []), aparece(0.3, 0.8), e.get("banderas", False),
+              e.get("estilo", "vector"))
+    for ar in e.get("arcos", []):
+        p = aparece(ar.get("d", 0.5), 1.2)
+        if p > 0:
+            arco(ctx, cam.xy(*ar["a"]), cam.xy(*ar["b"]), p, col(ar.get("c", "white")), 1.0)
+    for an in e.get("anillos", []):
+        a = aparece(an.get("d", 0.4), 0.3)
+        if a > 0:
+            anillo(ctx, *cam.xy(*an["ll"]), t, a, col(an.get("c", "red")))
     for rv in e.get("rios", []):
         p = aparece(rv.get("d", 0.4), rv.get("dur", 1.8))
         if p > 0:
@@ -610,6 +836,26 @@ def dibujar(ctx, t, escenas, total):
         else:
             B.etiqueta(ctx, et["t"], x, y, col(et.get("c", "gold")), a, et.get("size", 34))
 
+    for cv in e.get("curvas", []):
+        a = aparece(cv.get("d", 0.6), 0.35)
+        if a > 0:
+            curva(ctx, *cam.xy(*cv["ll"]), a, cv.get("desde", "der"))
+    for ct in e.get("carteles", []):
+        a = aparece(ct.get("d", 0.4), 0.4)
+        if a > 0:
+            cartel(ctx, ct["t"], *cam.xy(*ct["ll"]), a)
+    if e.get("foto_completa"):
+        fc = e["foto_completa"]
+        a = aparece(fc.get("d", 0.3), 0.35)
+        if a > 0:
+            ctx.save()
+            ctx.push_group()
+            _pintar_recorte(ctx, foto(fc["src"]), 0, 0, W, H, 1.0 + 0.035 * ta)
+            ctx.pop_group_to_source()
+            ctx.paint_with_alpha(a)
+            ctx.restore()
+            if fc.get("t"):
+                B.etiqueta(ctx, fc["t"], 470, 1250, B.GOLD, a, 38)
     for r in e.get("retratos", []):
         a = aparece(r.get("d", 0.5), 0.4)
         if a > 0:
@@ -653,7 +899,7 @@ def portada(ctx, v):
     p = v["portada"]
     cam = B.Camara(*p["cam"])
     mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0, p.get("relieve", True), p.get("lagos", []),
-              banderas=v.get("banderas", False))
+              banderas=v.get("banderas", False), estilo=v.get("estilo", "vector"))
     for c in p.get("caras", []):
         cara(ctx, *cam.xy(*c["ll"]), 0, 1, c.get("s", 1.0), c.get("mira", (0, 0)))
     for pt in p.get("puntos", []):
@@ -717,7 +963,8 @@ def producir(v):
     for i, (e, (ini, dur, _)) in enumerate(zip(v["escenas"], pistas)):
         vis_ini = PORTADA_S if i == 0 else ini - 0.2
         vis_fin = pistas[i + 1][0] - 0.2 if i + 1 < len(pistas) else total
-        escenas.append({"banderas": v.get("banderas", False), **e, "ini": vis_ini, "dur": vis_fin - vis_ini})
+        escenas.append({"banderas": v.get("banderas", False), "estilo": v.get("estilo", "vector"),
+                        **e, "ini": vis_ini, "dur": vis_fin - vis_ini})
         palabras = e.get("sub", e["voz"]).split(" ")
         grupos = [" ".join(palabras[k:k + 3]) for k in range(0, len(palabras), 3)]
         tot = sum(len(g) + 2 for g in grupos)
@@ -727,6 +974,7 @@ def producir(v):
             subs.append((tt, tt + d, g))
             tt += d
 
+    poner_subs = subtitulos_karaoke if v.get("subs", "karaoke") == "karaoke" else B.subtitulos
     out = os.path.join(SALIDA, f"{v['id']}.mp4")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-", "-i", ruta_audio, "-c:v", "libx264", "-preset", "medium", "-crf", "20",
@@ -743,7 +991,7 @@ def producir(v):
                 portada(ctx, v)
             else:
                 dibujar(ctx, tt, escenas, total)
-                B.subtitulos(ctx, tt, subs)
+                poner_subs(ctx, tt, subs)
             surf.write_to_png(os.path.join(tmp, f"frame_{s}.png"))
         return v["id"], round(total, 1), [(e["titulo"], round(e["ini"], 1)) for e in escenas]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -753,7 +1001,7 @@ def producir(v):
             portada(ctx, v)
         else:
             dibujar(ctx, tt, escenas, total)
-            B.subtitulos(ctx, tt, subs)
+            poner_subs(ctx, tt, subs)
         surf.flush()
         proc.stdin.write(bytes(surf.get_data()))
     proc.stdin.close()

@@ -96,6 +96,12 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
   bandera (`banderas=True`), ojos que parpadean (`caras`) y 1–2 globos de diálogo por video (`dice`) con un chiste
   corto que resuma la posición real del país. Los globos son dramatizaciones: decirlo en la descripción.
   El brillo naranja sigue marcando al protagonista. Los países con color de significado ("grey", "red") no llevan bandera.
+- **Estilo satelital (desde el 07/12, tras ver capturas de WorldJike):** `estilo="satelite"` en el video. Mapa de
+  colores naturales con fronteras blancas finas; solo el protagonista lleva bandera y brillo dorado; carteles con
+  línea (`carteles`), flecha curva blanca (`curvas`), anillos que laten (`anillos`) y arcos entre lugares (`arcos`).
+  Subtítulos karaoke: una línea grande en itálica, la palabra que se dice en dorado. Crédito en la descripción:
+  "Satellite map texture: Solar System Scope (CC BY 4.0)." En los acercamientos (< 1000 km) la textura de 4096 px
+  se ve borrosa: en el entorno "claude" bajar Natural Earth NE1_HR (dominio público, 21600 px).
 - **Fotos (desde el 07/12):** 1–2 por Short en el momento clave, como tarjeta polaroid (`fotos`) o retrato en el
   mapa (`retratos`). Solo de Wikimedia Commons con licencia libre, vía `python fotos.py`; créditos en la
   descripción con `motor.creditos(video)`. Nunca capturas de Google Maps/Earth, Getty ni de otros videos.

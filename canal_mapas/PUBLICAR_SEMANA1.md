@@ -1,4 +1,11 @@
-# Semana 1 — 5 Shorts listos para subir (v2: banderas, caras y globos de diálogo)
+# Semana 1 — 5 Shorts listos para subir (v3)
+
+**v3 (martes a viernes):** mapa satelital, subtítulos grandes con la palabra que se dice en dorado, carteles con
+línea y flecha curva (estilo de los canales que más rinden, ver `investigacion/mapas_dic2/INFORME.md`).
+Kaliningrado (lunes) ya está publicado y queda como estaba.
+
+**Doblaje automático:** en cada video, Studio → Detalles → Mostrar más → Idioma y doblaje: dejá activado
+"Permitir doblaje automático". Así YouTube lo dobla solo a otros idiomas (WorldJike lo usa).
 
 Igual que con Chile: subir desde Studio, **No es para niños**, Educación, idioma inglés, **no subir .srt**.
 Programar a las **12:00 de Argentina** (15:00 UTC).
@@ -43,7 +50,7 @@ Many of Africa's borders were set by European powers in the 1880s–1890s, after
 
 Sources: OAU Resolution AHG/Res. 16(I), Cairo, 1964; Anglo-Egyptian Agreement (1899).
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
@@ -59,7 +66,7 @@ The Gambia is about 320 km long but never more than ~50 km wide, and almost enti
 
 Sources: Anglo-French Convention of 10 August 1889; The Gambia–Senegal border.
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
@@ -75,7 +82,7 @@ Lesotho is one of only three countries completely surrounded by another (with Sa
 
 Sources: Encyclopaedia Britannica, "Lesotho"; Geography of Lesotho.
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```
@@ -91,7 +98,7 @@ Melilla was taken by Castile in 1497; Ceuta, Portuguese since 1415, stayed with 
 
 Sources: Treaty of Lisbon (1668); Encyclopaedia Britannica, "Ceuta" and "Melilla".
 Speech bubbles are dramatizations of each side's position.
-Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Narration: AI voice.
+Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map texture: Solar System Scope (CC BY 4.0). Narration: AI voice.
 
 #geography #history #maps #shorts
 ```

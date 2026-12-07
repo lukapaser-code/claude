@@ -30,4 +30,15 @@ if [ ! -s "$REL/SR_50M.tif" ]; then
     echo "relieve: naciscdn.org no responde; los mapas salen sin relieve"
   fi
 fi
+# Mapa satelital de alta resolución (Natural Earth NE1, dominio público, ~21600 px). Opcional: necesita naciscdn.org.
+SAT="$RAIZ/canal_mapas/data/satelite"
+if [ ! -s "$SAT/NE1_HR_LC_SR_W.tif" ]; then
+  if curl -sSfL -o /tmp/NE1.zip https://naciscdn.org/naturalearth/10m/raster/NE1_HR_LC_SR_W.zip; then
+    python3 -c "import zipfile,sys; z=zipfile.ZipFile('/tmp/NE1.zip'); [z.extract(n, sys.argv[1]) for n in z.namelist() if n.endswith('NE1_HR_LC_SR_W.tif')]" "$SAT"
+    find "$SAT" -name NE1_HR_LC_SR_W.tif -not -path "$SAT/NE1_HR_LC_SR_W.tif" -exec mv {} "$SAT/" \;
+    rm -f /tmp/NE1.zip "$SAT/mundo.npy"
+  else
+    echo "satelite: naciscdn.org no responde; se usa la textura de 4096 px"
+  fi
+fi
 echo "listo"

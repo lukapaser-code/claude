@@ -96,6 +96,8 @@ def region(key, cam=None):
     if caja:
         x0, y0, x1, y1 = map(float, caja.split(","))
         rings = [r for r in rings if x0 <= r[:, 0].mean() <= x1 and y0 <= r[:, 1].mean() <= y1]
+        if not rings and B.paises10() and a3 in B.paises10():  # tiny places only exist in the 10m data
+            rings = [r for r in B.paises10()[a3]["rings"] if x0 <= r[:, 0].mean() <= x1 and y0 <= r[:, 1].mean() <= y1]
     _cache_regiones[ck] = rings
     return rings
 

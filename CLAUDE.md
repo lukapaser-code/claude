@@ -31,6 +31,18 @@ corre solo al arrancar y permite naciscdn.org (relieve). En el entorno "Default"
   Descartar mitos populares (ej.: "la frontera de Gambia es el alcance de un cañón").
 - Las fronteras rectas o compartidas salen de los datos (`motor.frontera_comun`), no a mano.
 - Cada video tiene tema, guion y animaciones propios (política de YouTube de contenido no auténtico / repetitivo).
+- **Voces guardadas:** el archivo de voz lleva una huella del texto (`motor.ruta_voz`). Antes se guardaba por número
+  de escena y, al insertar escenas, quedaban voces desfasadas (pasó en el largo).
+- **Render:** `producir` parte cada video en 4 tramos en paralelo. Un Short tarda ~6 min; el largo de 6 min, ~1 h.
+  Para esperar un render largo, lanzarlo en segundo plano con timeout alto (si no, se corta y el MP4 queda roto).
+- **Antimeridiano:** la cámara no da la vuelta en 180°. Para Alaska/Bering, copiar los anillos rusos 360° al oeste
+  (ver `semana2.py`, `_aliases`).
+
+## Videos largos (16:9)
+`FORMATO=horizontal` antes de importar el motor (ver `largo1.py`). Formato que rinde a 6–9 min: **lista** de 5–10 casos
+(ver `investigacion/mapas_largos/INFORME.md`). Llevan miniatura propia 1280×720 (`miniatura_largo1.py`), capítulos en
+la descripción y pantalla final arriba. Primeros planos de < 300 km: `estilo="vector", banderas=False` (la textura
+satelital de 4096 px se ve borrosa y las banderas tapan todo).
 
 ## YouTube Data API
 La clave la inyecta el proxy como header `X-Goog-Api-Key` para www.googleapis.com (secreto de red del entorno).

@@ -2,7 +2,7 @@
 // Every paragraph of the voice gets its own section; sections start on a beat so the
 // stamp hits land in time with the music, and the voice line starts just after the hit.
 (function () {
-  function layout({ clock, timing, start = 0.8, gap = 0.3, lead = 0.15, tail = 2.6, extra = {} }) {
+  function layout({ clock, timing, start = 0.8, gap = 0.3, lead = 0.25, tail = 2.6, extra = {} }) {
     const BEAT = clock.BEAT;
     const snap = (t) => clock.T(0) + Math.ceil((t - clock.T(0)) / BEAT - 1e-6) * BEAT;
     const sec = [];

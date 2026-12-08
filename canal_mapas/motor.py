@@ -63,6 +63,18 @@ COLORES = {
 PORTADA_S = 0.5
 
 
+# Screen layout. Vertical numbers were measured on the user's iPhone (Shorts safe zone, see CLAUDE.md);
+# horizontal ones keep text off the edges and the bottom progress bar.
+if B.FORMATO == "horizontal":
+    L = dict(titulo_y=118, titulo_max=1500, titulo_tam=110, sub_x=960, sub_y=995, sub_max=1500, sub_tam=72,
+             x0=80, x1=1840, y0=210, y1=900, cartel_y=290, cartel_max=900, cx=960, foto_ancho=760, foto_alto=600,
+             port_rect=(330, 420), port_y=(445, 625), port_max=1600)
+else:
+    L = dict(titulo_y=450, titulo_max=780, titulo_tam=140, sub_x=470, sub_y=1420, sub_max=720, sub_tam=88,
+             x0=110, x1=840, y0=560, y1=1260, cartel_y=640, cartel_max=720, cx=470, foto_ancho=640, foto_alto=560,
+             port_rect=(350, 420), port_y=(460, 640), port_max=860)
+
+
 def col(c, a=None):
     v = COLORES.get(c) if isinstance(c, str) and not c.startswith("#") else (B.hx(c) if isinstance(c, str) else c)
     return v if a is None else (*v[:3], a)
@@ -173,7 +185,7 @@ def capa_relieve(ctx, cam, fuerza=0.55):
     a = (wi / 360) / (cam.k * 111.32 * cam.px_km)
     e = (hi / 180) / (110.57 * cam.px_km)
     c = (cam.lon + 180) * wi / 360 - a * W / 2
-    f = (90 - cam.lat) * hi / 180 - e * H * 0.47
+    f = (90 - cam.lat) * hi / 180 - e * H * B.CY
     v = np.asarray(img.transform((W, H), Image.AFFINE, (a, 0, c, 0, e, f), Image.BILINEAR), dtype=np.float32)
     plano = _relieve.get("plano", 202.0)
     d = (v - plano) / 255.0
@@ -318,11 +330,11 @@ def pin(ctx, x, y, t, a):
 def titulo(ctx, txt, alpha, ta, color=B.WHITE):
     ctx.save()
     esc = 0.85 + 0.15 * B.ease_back(ta / 0.4)
-    ctx.translate(W / 2, 450)
+    ctx.translate(W / 2, L["titulo_y"])
     ctx.scale(esc, esc)
     ctx.select_font_face(B.FONT_TITLE)
-    ctx.set_font_size(140)
-    tam = 140 * min(1.0, 780 / max(ctx.text_extents(txt).width, 1))
+    ctx.set_font_size(L["titulo_tam"])
+    tam = L["titulo_tam"] * min(1.0, L["titulo_max"] / max(ctx.text_extents(txt).width, 1))
     B.texto(ctx, txt, 0, 0, tam, color, borde=14, alpha=alpha)
     ctx.restore()
 
@@ -353,7 +365,7 @@ def capa_satelite(ctx, cam, brillo_=0.82):
     xs = np.arange(W, dtype=np.float32)
     ys = np.arange(H, dtype=np.float32)
     lon = cam.lon + (xs - W / 2) / (cam.k * 111.32 * cam.px_km)
-    lat = cam.lat - (ys - H * 0.47) / (110.57 * cam.px_km)
+    lat = cam.lat - (ys - H * B.CY) / (110.57 * cam.px_km)
     u = ((lon + 180) / 360 * wi - 0.5) % wi
     v = np.clip((90 - lat) / 180 * hi - 0.5, 0, hi - 1.001)
     u0 = np.floor(u).astype(np.int64)
@@ -429,13 +441,14 @@ def curva(ctx, x, y, a, desde="der"):
         ctx.restore()
 
 
-def cartel(ctx, txt, x, y, a, y_caja=640):
+def cartel(ctx, txt, x, y, a, y_caja=None):
     """Boxed label (Anton, white frame) high on screen with a thin leader line down to (x, y)."""
     ctx.select_font_face(B.FONT_TITLE)
     ctx.set_font_size(88)
     ext = ctx.text_extents(txt)
-    w, h = min(ext.width + 60, 720), 120
-    cx = min(max(x, 110 + w / 2), 840 - w / 2)
+    y_caja = L["cartel_y"] if y_caja is None else y_caja
+    w, h = min(ext.width + 60, L["cartel_max"]), 120
+    cx = min(max(x, L["x0"] + w / 2), L["x1"] - w / 2)
     lin = B.suave(a * 1.6)
     ctx.set_source_rgba(1, 1, 1, 0.9 * a)
     ctx.set_line_width(4)
@@ -496,17 +509,17 @@ def subtitulos_karaoke(ctx, t, subs):
         acum += (fin - ini) * pz / tot
         if t < acum:
             break
-    tam = 88
+    tam = L["sub_tam"]
     ctx.select_font_face(B.FONT_UI, cairo.FONT_SLANT_ITALIC, cairo.FONT_WEIGHT_BOLD)
     ctx.set_font_size(tam)
     esp = ctx.text_extents(" ").x_advance + 6
     anchos = [ctx.text_extents(p).x_advance for p in palabras]
     total = sum(anchos) + esp * (len(palabras) - 1)
-    escala = min(1.0, 720 / total)
+    escala = min(1.0, L["sub_max"] / total)
     edad = t - ini
     pop = 0.9 + 0.1 * B.ease_back(min(edad / 0.15, 1))
     ctx.save()
-    ctx.translate(470, 1420)
+    ctx.translate(L["sub_x"], L["sub_y"])
     ctx.scale(escala * pop, escala * pop)
     x = -total / 2
     for i, (p, w_) in enumerate(zip(palabras, anchos)):
@@ -612,7 +625,7 @@ def marca(ctx, txt, x, y, a, color, caja=False, t=0.0):
         tam = 62
         ctx.set_font_size(tam)
         ext = ctx.text_extents(txt)
-        tx = min(max(x, 110 + ext.width / 2), 840 - ext.width / 2)
+        tx = min(max(x, L["x0"] + ext.width / 2), L["x1"] - ext.width / 2)
         for dx, dy, cc in ((4, 5, (0, 0, 0, 0.7 * a)), (0, 0, (*color[:3], a))):
             ctx.move_to(tx - ext.width / 2 - ext.x_bearing + dx, y - largo - 22 + dy)
             ctx.set_source_rgba(*cc)
@@ -774,8 +787,8 @@ def globo(ctx, x, y, txt, a, o=(0, -170)):
     ancho = max(ctx.text_extents(l).width for l in lineas) + 64
     alto = len(lineas) * (tam + 12) + 44
     cx, cy = x + o[0], y + o[1]
-    bx = min(max(cx - ancho / 2, 110), 840 - ancho)
-    by = min(max(cy - alto / 2, 560), 1260 - alto)
+    bx = min(max(cx - ancho / 2, L["x0"]), L["x1"] - ancho)
+    by = min(max(cy - alto / 2, L["y0"]), L["y1"] - alto)
     ctx.save()
     pivx, pivy = bx + ancho / 2, by + alto / 2
     ctx.translate(pivx, pivy)
@@ -838,13 +851,13 @@ def _pintar_recorte(ctx, sup, x, y, w, h, zoom):
 def tarjeta_foto(ctx, f, ta, a):
     """Polaroid-style photo card inside the Shorts safe zone, popping in and slowly zooming."""
     sup = foto(f["src"])
-    ancho = f.get("ancho", 640)
+    ancho = f.get("ancho", L["foto_ancho"])
     sw, sh = sup.get_width(), sup.get_height()
-    alto = min(ancho * sh / sw, 560)
+    alto = min(ancho * sh / sw, L["foto_alto"])
     marco, pie = 18, (70 if f.get("t") else 18)
     cw, ch = ancho + 2 * marco, alto + marco + pie
-    cx = {"izq": 110 + cw / 2, "der": 840 - cw / 2}.get(f.get("pos", "centro"), 470)
-    cy = 560 + (700 - ch) / 2 + ch / 2
+    cx = {"izq": L["x0"] + cw / 2, "der": L["x1"] - cw / 2}.get(f.get("pos", "centro"), L["cx"])
+    cy = (L["y0"] + L["y1"]) / 2
     esc = B.ease_back(min(a, 1.0))
     ctx.save()
     ctx.translate(cx, cy)
@@ -1015,7 +1028,7 @@ def dibujar(ctx, t, escenas, total):
             ctx.paint_with_alpha(a)
             ctx.restore()
             if fc.get("t"):
-                B.etiqueta(ctx, fc["t"], 470, 1250, B.GOLD, a, 38)
+                B.etiqueta(ctx, fc["t"], L["cx"], L["y1"] - 10, B.GOLD, a, 38)
     for mk in e.get("marcas", []):
         a = aparece(mk.get("d", 0.4), 0.5)
         if a > 0:
@@ -1090,30 +1103,39 @@ def portada(ctx, v):
     for ln in p.get("lineas", []):
         linea(ctx, cam, ln["pts"], col(ln.get("c", "gold")), 1.0, ln.get("w", 6))
     ctx.set_source_rgba(0, 0, 0, 0.35)
-    ctx.rectangle(0, 350, W, 420)
+    ctx.rectangle(0, L["port_rect"][0], W, L["port_rect"][1])
     ctx.fill()
-    for txt, y, tam, c in ((p["l1"], 460, 130, B.WHITE), (p["l2"], 640, 170, B.CHILE)):
+    for txt, y, tam, c in ((p["l1"], L["port_y"][0], 130, B.WHITE), (p["l2"], L["port_y"][1], 170, B.CHILE)):
         ctx.select_font_face(B.FONT_TITLE)
         ctx.set_font_size(tam)
-        tam = tam * min(1.0, 860 / max(ctx.text_extents(txt).width, 1))
+        tam = tam * min(1.0, L["port_max"] / max(ctx.text_extents(txt).width, 1))
         B.texto(ctx, txt, W / 2, y, tam, c, borde=16)
 
 
 # ------------------------------------------------------------------ build
+def ruta_voz(v, i, e):
+    """Voice file of scene i; the name carries a hash of the text, so editing a line never reuses a stale take."""
+    import hashlib
+    txt = e.get("voz_tts", e["voz"])
+    h = hashlib.md5(f"{B.VOZ}|{txt}".encode()).hexdigest()[:8]
+    return os.path.join(SALIDA, "tmp", v["id"], f"voz_{i:02d}_{h}.wav")
+
+
 def preparar_voces(v):
     tmp = os.path.join(SALIDA, "tmp", v["id"])
     os.makedirs(tmp, exist_ok=True)
     for i, e in enumerate(v["escenas"]):
-        B.tts_en(e.get("voz_tts", e["voz"]), os.path.join(tmp, f"voz_{i:02d}.wav"))
+        B.tts_en(e.get("voz_tts", e["voz"]), ruta_voz(v, i, e))
 
 
-def producir(v):
+def armar(v):
+    """Voice timing, audio mix and scene/caption timeline of a video. Returns (escenas, subs, total, ruta_audio)."""
     tmp = os.path.join(SALIDA, "tmp", v["id"])
     t, pistas = 0.4 + PORTADA_S, []
     for i, e in enumerate(v["escenas"]):
-        a = B.tts_en(e.get("voz_tts", e["voz"]), os.path.join(tmp, f"voz_{i:02d}.wav"))
+        a = B.tts_en(e.get("voz_tts", e["voz"]), ruta_voz(v, i, e))
         pistas.append((t, len(a) / SR, a))
-        t += len(a) / SR + 0.35
+        t += len(a) / SR + e.get("pausa", 0.35)
     total = t + 0.6
     n = int(total * SR)
     voz, sfx = np.zeros(n, np.float32), np.zeros(n, np.float32)
@@ -1154,48 +1176,70 @@ def producir(v):
             d = dur * (len(g) + 2) / tot
             subs.append((tt, tt + d, g))
             tt += d
+    return escenas, subs, total, ruta_audio
 
-    poner_subs = subtitulos_karaoke if v.get("subs", "karaoke") == "karaoke" else B.subtitulos
-    out = os.path.join(SALIDA, f"{v['id']}.mp4")
+
+def _cuadro(ctx, v, tt, escenas, subs, total):
+    if tt < PORTADA_S:
+        portada(ctx, v)
+    else:
+        dibujar(ctx, tt, escenas, total)
+        (subtitulos_karaoke if v.get("subs", "karaoke") == "karaoke" else B.subtitulos)(ctx, tt, subs)
+
+
+def _tramo(args):
+    """Render frames [f0, f1) of a video to a video-only file (one process per stretch)."""
+    v, escenas, subs, total, f0, f1, ruta = args
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
-           "-r", str(FPS), "-i", "-", "-i", ruta_audio, "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-           "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000",
-           "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out]
+           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", ruta]
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    ctx = cairo.Context(surf)
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for f in range(f0, f1):
+        _cuadro(ctx, v, f / FPS, escenas, subs, total)
+        surf.flush()
+        proc.stdin.write(bytes(surf.get_data()))
+    proc.stdin.close()
+    if proc.wait():
+        raise RuntimeError(f"ffmpeg falló en {ruta}")
+    return ruta
+
+
+def producir(v, procesos=4):
+    """Render one video. The frames are split in `procesos` stretches rendered in parallel, then joined."""
+    tmp = os.path.join(SALIDA, "tmp", v["id"])
+    escenas, subs, total, ruta_audio = armar(v)
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     ctx = cairo.Context(surf)
     portada(ctx, v)
     surf.write_to_png(os.path.join(SALIDA, f"{v['id']}_portada.png"))
     if os.environ.get("SOLO_FRAMES"):
         for s in os.environ["SOLO_FRAMES"].split(","):
-            tt = float(s)
-            if tt < PORTADA_S:
-                portada(ctx, v)
-            else:
-                dibujar(ctx, tt, escenas, total)
-                poner_subs(ctx, tt, subs)
+            _cuadro(ctx, v, float(s), escenas, subs, total)
             surf.write_to_png(os.path.join(tmp, f"frame_{s}.png"))
         return v["id"], round(total, 1), [(e["titulo"], round(e["ini"], 1)) for e in escenas]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    for f in range(int(total * FPS)):
-        tt = f / FPS
-        if tt < PORTADA_S:
-            portada(ctx, v)
-        else:
-            dibujar(ctx, tt, escenas, total)
-            poner_subs(ctx, tt, subs)
-        surf.flush()
-        proc.stdin.write(bytes(surf.get_data()))
-    proc.stdin.close()
-    proc.wait()
+    n = int(total * FPS)
+    cortes = [round(n * k / procesos) for k in range(procesos + 1)]
+    trabajos = [(v, escenas, subs, total, cortes[k], cortes[k + 1], os.path.join(tmp, f"tramo_{k}.mp4"))
+                for k in range(procesos)]
+    with Pool(procesos) as pool:
+        tramos = pool.map(_tramo, trabajos)
+    lista = os.path.join(tmp, "tramos.txt")
+    with open(lista, "w") as fh:
+        fh.writelines(f"file '{os.path.abspath(r)}'\n" for r in tramos)
+    out = os.path.join(SALIDA, f"{v['id']}.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-i", ruta_audio,
+                    "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac",
+                    "-b:a", "160k", "-shortest", "-movflags", "+faststart", out], check=True)
+    for r in tramos:
+        os.remove(r)
     return v["id"], round(total, 1), None
 
 
 def producir_todos(videos, procesos=4):
     for v in videos:
         preparar_voces(v)
-    with Pool(procesos) as pool:
-        for r in pool.imap_unordered(producir, videos):
-            print("listo:", *r, flush=True)
+        print("listo:", *producir(v, procesos), flush=True)
 
 
 def frontera_comun(a, b, tol=0.03):

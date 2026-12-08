@@ -18,7 +18,11 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, "..", "canal_gta6"))
 import producir as P  # noqa: E402  (reuse music, wav and SFX helpers)
 
-W, H, FPS, SR = 1080, 1920, 30, P.SR
+# FORMATO=horizontal (set before importing) gives a 1920x1080 long-form video; default is the 1080x1920 Short.
+FORMATO = os.environ.get("FORMATO", "vertical")
+W, H = (1920, 1080) if FORMATO == "horizontal" else (1080, 1920)
+CY = 0.5 if FORMATO == "horizontal" else 0.47  # vertical position of the camera center
+FPS, SR = 30, P.SR
 SALIDA = os.path.join(AQUI, "salida")
 VOZ = os.environ.get("VOZ_EN", "am_michael")
 CANAL = "SHAPEOGRAPHY"
@@ -156,12 +160,12 @@ class Camara:
 
     def xy(self, lon, lat):
         x = (lon - self.lon) * self.k * 111.32 * self.px_km + W / 2
-        y = (self.lat - lat) * 110.57 * self.px_km + H * 0.47
+        y = (self.lat - lat) * 110.57 * self.px_km + H * CY
         return x, y
 
     def xy_arr(self, r):
         x = (r[:, 0] - self.lon) * self.k * 111.32 * self.px_km + W / 2
-        y = (self.lat - r[:, 1]) * 110.57 * self.px_km + H * 0.47
+        y = (self.lat - r[:, 1]) * 110.57 * self.px_km + H * CY
         return x, y
 
     def visible(self, bbox):

@@ -35,6 +35,11 @@ corre solo al arrancar y permite naciscdn.org (relieve). En el entorno "Default"
   de escena y, al insertar escenas, quedaban voces desfasadas (pasó en el largo).
 - **Render:** `producir` parte cada video en 4 tramos en paralelo. Un Short tarda ~6 min; el largo de 6 min, ~1 h.
   Para esperar un render largo, lanzarlo en segundo plano con timeout alto (si no, se corta y el MP4 queda roto).
+- **Retención real (Kaliningrado, Studio 09/12/2026):** 1,4 mil vistas, 59,9 % se quedó a mirar y 40,1 % deslizó.
+  La curva cae de 100 % a ~55 % en 0:27 y de ahí queda plana (~45 %). En los últimos 4 s ("Follow for more") baja a
+  ~20 %. Lo que más cayó fue 0:08–0:25: tres escenas con la misma cámara.
+  Reglas: **sin escena FOLLOW en Shorts**, cerrar con un remate que haga loop, y `cam_fin` o una cámara nueva en
+  cada escena. 28 % del público fue de Rusia (el tema atrae al país protagonista).
 - **Antimeridiano:** la cámara no da la vuelta en 180°. Para Alaska/Bering, copiar los anillos rusos 360° al oeste
   (ver `semana2.py`, `_aliases`).
 

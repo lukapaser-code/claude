@@ -18,7 +18,13 @@ If `python3 -c "import kokoro_onnx, cairo"` fails or `canal_gta6/tts/kokoro-v1.0
 - Verify every fact (date, number, treaty) with a serious source; keep the URLs for the description and the reply.
   Drop popular myths. If a number is approximate, say "about" in the voice.
 - Formula: hook with the odd fact + "Why?" in < 3 s → a comparison that shows scale → 2-3 causes → one-line
-  answer → "Follow for more maps that explain the world." Target 45-60 s (≈ 130-150 words).
+  answer that loops back into the hook. Target 45-60 s (≈ 130-150 words).
+- **No "Follow for more" outro scene** (since 09/12/2026). Studio data for the Kaliningrad Short: about 25% of viewers
+  left during the last 4 s, which were the Follow line. End on the payoff instead, written so the last line flows into the
+  first. Ask the question in the pinned comment.
+- **The picture must never sit still:** give every scene a different `cam` or a `cam_fin` slow push-in. Kaliningrad had
+  three scenes with the same camera (0:08-0:25), and that is where the curve fell fastest.
+- Countdown lists ("#5 ... #1") work well in the niche (see `semana3.py`).
 - Scene titles: 1-3 words, CAPS, ≤ 780 px (auto-fit). Video title ≤ 50 chars, ends in "?".
 - Hard names: give `voz_tts` a phonetic spelling and tell the user to check it.
 
@@ -30,7 +36,7 @@ dict(id="...", titulo_yt="Why ...?",
      escenas=[dict(titulo="...", cam=(lon, lat, width_km), voz="...", prota=["GMB"],
                    colores={"SEN": "blue"}, etiquetas=[...], lineas=[...], medidas=[...],
                    rios=[dict(n="Gambia")], lagos=[dict(n="Lake Victoria")], puntos=[dict(ll=M.ciudad("Ceuta"))]),
-              ..., dict(titulo="FOLLOW", cta=True, ...)])
+              ...])  # no FOLLOW scene: end on the payoff
 ```
 All scene keys are documented at the top of `motor.py`. Useful helpers:
 - Region keys `"ISO3@lon0,lat0,lon1,lat1"` to pick part of a country (mainland, an exclave).
@@ -47,6 +53,11 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
 - GeoGlobeTales kit: `iconos` (glowing hexagon + white Twemoji icon), `marcas` (dot, leader line, name, optional
   dashed box), `retratos` with `silueta=True`; waving flags + sticker shadow come automatically in satellite style.
   Add "Icons: Twemoji (CC BY 4.0)." to the description when icons are used.
+- Niche look (WorldJike / Que Tiene, since 09/12): `relleno="solido"` on the video (strong flat colors that keep
+  the terrain, white glowing outline), `costas=[dict(a3, caja, c, d, w)]` (coastline from the data, lit up as neon),
+  `neones=[dict(pts, c, d, w)]`, `textos=[dict(t="20 km", t2="12 mi", ll, ang, size, d)]` (big rotated numbers,
+  always km + mi), `mastiles=[dict(a3, ll, d, h)]` (flag on a pole; keep it inside the frame at the end of the
+  `cam_fin` push), `cam_fin=(lon, lat, km)`. Example: `semana3.py`.
 - Photos: 1-2 per Short at the key moment (`fotos` polaroid card, `retratos` round portrait on the map).
   Get them with `python fotos.py buscar "..."` / `bajar "File:..." name.jpg` (Wikimedia Commons, free licenses only;
   needs commons.wikimedia.org + upload.wikimedia.org in the environment) and put `motor.creditos(video)` in the description.

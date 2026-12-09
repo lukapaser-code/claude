@@ -120,7 +120,10 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
 2. **3–10 s:** una comparación que haga *ver* la escala (por ejemplo, Chile sobre Europa).
 3. **10–50 s:** 2–3 causas, cada una con su animación (geografía → tratado → guerra).
 4. **50–60 s:** remate de una frase que responde la pregunta del gancho.
-5. **Últimos 3 s:** "Follow for more maps that explain the world."
+5. **Sin "Follow for more" al final** (09/12/2026). En el de Kaliningrado se fue ~25 % del público en esos 4 s.
+   El remate tiene que enganchar con la primera frase para que el video vuelva a empezar (loop). La pregunta va en
+   el comentario fijado.
+6. **Que la imagen nunca quede quieta:** cada escena con otra cámara o con `cam_fin`.
 
 **Video largo (8–12 min, horizontal 1920x1080)**: misma lógica, con 5–7 capítulos, un gancho que
 "abre un loop" en los primeros 30 s, y la pantalla final con 2 videos recomendados.

@@ -917,7 +917,8 @@ def creditos(v):
     return out
 
 
-def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0, banderas=False, estilo="vector"):
+def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1.0, banderas=False, estilo="vector",
+              relleno="suave"):
     sat = estilo == "satelite" and satelite() is not None
     if sat:
         capa_satelite(ctx, cam)
@@ -926,6 +927,9 @@ def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1
         B.fondo(ctx, cam)
         B.mundo(ctx, cam)
     for key, c in colores.items():
+        if relleno == "solido" and c not in ("grey",):  # WorldJike / Que Tiene look: flat color, terrain still visible
+            relleno_solido(ctx, cam, key, col(c), 0.35 + 0.65 * a_esc)
+            continue
         if sat and c not in ("grey",):  # satellite: strong color with a soft glow (GeoGlobeTales style)
             rellenar(ctx, cam, key, col(c, 0.55 * a_esc + 0.15), (1, 1, 1, 0.55))
             brillo(ctx, cam, key, 0.5 * a_esc, col(c))
@@ -954,13 +958,16 @@ def dibujar(ctx, t, escenas, total):
     i = max(k for k, e in enumerate(escenas) if e["ini"] <= t or k == 0)
     e = escenas[i]
     ta = t - e["ini"]
-    prev = escenas[i - 1]["cam"] if i > 0 else e["cam"]
+    prev = escenas[i - 1].get("cam_fin", escenas[i - 1]["cam"]) if i > 0 else e["cam"]
     cam = B.interp_cam(prev, e["cam"], ta / 1.3)
+    if e.get("cam_fin") and ta > 1.3:  # slow push-in during the scene so the picture never sits still
+        f = (ta - 1.3) / max(e["dur"] - 1.3, 0.1)
+        cam = B.interp_cam(e["cam"], e["cam_fin"], 0.5 * f + 0.5 * f * f * (3 - 2 * f) if f < 1 else 1)
     aparece = lambda d, dur=0.45: B.suave((ta - d) / dur)  # noqa: E731
 
     mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), aparece(0.1, 0.5),
               e.get("relieve", True), e.get("lagos", []), aparece(0.3, 0.8), e.get("banderas", False),
-              e.get("estilo", "vector"))
+              e.get("estilo", "vector"), e.get("relleno", "suave"))
     for ar in e.get("arcos", []):
         p = aparece(ar.get("d", 0.5), 1.2)
         if p > 0:
@@ -990,6 +997,7 @@ def dibujar(ctx, t, escenas, total):
         if a > 0:
             (x0, y0), (x1, y1) = cam.xy(*f["a"]), cam.xy(*f["b"])
             B.flecha(ctx, x0, y0, x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, col(f.get("c", "gold")), a, 9)
+    extras(ctx, cam, e, t, aparece)
     for p in e.get("puntos", []):
         a = aparece(p.get("d", 0.3))
         if a > 0:
@@ -1095,7 +1103,8 @@ def portada(ctx, v):
     p = v["portada"]
     cam = B.Camara(*p["cam"])
     mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0, p.get("relieve", True), p.get("lagos", []),
-              banderas=v.get("banderas", False), estilo=v.get("estilo", "vector"))
+              banderas=v.get("banderas", False), estilo=v.get("estilo", "vector"), relleno=v.get("relleno", "suave"))
+    extras(ctx, cam, p, 3.0, lambda d, dur=0.45: 1.0)
     for c in p.get("caras", []):
         cara(ctx, *cam.xy(*c["ll"]), 0, 1, c.get("s", 1.0), c.get("mira", (0, 0)))
     for pt in p.get("puntos", []):
@@ -1169,6 +1178,7 @@ def armar(v):
         vis_ini = PORTADA_S if i == 0 else ini - 0.2
         vis_fin = pistas[i + 1][0] - 0.2 if i + 1 < len(pistas) else total
         escenas.append({"banderas": v.get("banderas", False), "estilo": v.get("estilo", "vector"),
+                        "relleno": v.get("relleno", "suave"),
                         **e, "ini": vis_ini, "dur": vis_fin - vis_ini})
         palabras = e.get("sub", e["voz"]).split(" ")
         grupos = [" ".join(palabras[k:k + 3]) for k in range(0, len(palabras), 3)]
@@ -1260,3 +1270,187 @@ def frontera_comun(a, b, tol=0.03):
     if actual:
         tramos.append(actual)
     return [t for t in tramos if len(t) >= 2]
+
+
+# ------------------------------------------------------------------ coastlines, neon lines, flagpoles, big rotated text
+_costas = {}
+
+
+def costa(a3, caja=None, tol=0.004, minimo=3):
+    """Coastline of a country (10m data): the parts of its outline that touch no other country.
+    Returns a list of polylines [(lon, lat), ...]. `caja` = (lon0, lat0, lon1, lat1) keeps only that stretch."""
+    ck = (a3, caja, tol)
+    if ck in _costas:
+        return _costas[ck]
+    from scipy.spatial import cKDTree
+    paises = B.paises10() or B.PAISES
+    rings = paises[a3]["rings"]
+    bx0 = min(r[:, 0].min() for r in rings) - 1
+    bx1 = max(r[:, 0].max() for r in rings) + 1
+    by0 = min(r[:, 1].min() for r in rings) - 1
+    by1 = max(r[:, 1].max() for r in rings) + 1
+    otros = [r for k, p in paises.items() if k != a3 for r, b in zip(p["rings"], p["bbox"])
+             if b[0] <= bx1 and b[2] >= bx0 and b[1] <= by1 and b[3] >= by0]
+    arbol = cKDTree(np.concatenate(otros)) if otros else None
+    tramos = []
+    for r in rings:
+        libre = arbol.query(r)[0] > tol if arbol is not None else np.ones(len(r), bool)
+        if caja:
+            libre &= (r[:, 0] >= caja[0]) & (r[:, 0] <= caja[2]) & (r[:, 1] >= caja[1]) & (r[:, 1] <= caja[3])
+        if libre.all():
+            tramos.append([tuple(map(float, p)) for p in r])
+            continue
+        k = int(np.argmin(libre))  # start the walk on a land-border point so no stretch is split in two
+        rr, ll = np.roll(r, -k, axis=0), np.roll(libre, -k)
+        actual = []
+        for p, c in zip(rr, ll):
+            if c:
+                actual.append((float(p[0]), float(p[1])))
+            elif actual:
+                tramos.append(actual)
+                actual = []
+        if actual:
+            tramos.append(actual)
+    _costas[ck] = [t for t in tramos if len(t) >= minimo]
+    return _costas[ck]
+
+
+def largo_km(pts):
+    """Length of a polyline in km (equirectangular, fine for short stretches)."""
+    a = np.asarray(pts)
+    k = np.cos(np.radians(a[:, 1].mean()))
+    return float(np.sum(np.hypot(np.diff(a[:, 0]) * k * 111.32, np.diff(a[:, 1]) * 110.57)))
+
+
+def neon(ctx, cam, pts, color, prog, w=8):
+    """Glowing neon stroke (wide soft halo + bright core + white center), drawn progressively."""
+    xy = [cam.xy(*p) for p in pts]
+    seg = [math.dist(xy[i], xy[i + 1]) for i in range(len(xy) - 1)]
+    objetivo = (sum(seg) or 1) * prog
+    ctx.new_path()
+    ctx.move_to(*xy[0])
+    acum = 0
+    for i, s in enumerate(seg):
+        if acum + s >= objetivo:
+            f = (objetivo - acum) / s if s else 0
+            ctx.line_to(xy[i][0] + (xy[i + 1][0] - xy[i][0]) * f, xy[i][1] + (xy[i + 1][1] - xy[i][1]) * f)
+            break
+        ctx.line_to(*xy[i + 1])
+        acum += s
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.set_source_rgba(0, 0, 0, 0.45 * color[3])
+    ctx.set_line_width(w + 6)
+    ctx.stroke_preserve()
+    for ww, a in ((w * 6, 0.07), (w * 3.6, 0.14), (w * 2, 0.35), (w, 1.0)):
+        ctx.set_source_rgba(*color[:3], color[3] * a)
+        ctx.set_line_width(ww)
+        ctx.stroke_preserve()
+    ctx.set_source_rgba(1, 1, 1, 0.85 * color[3])
+    ctx.set_line_width(max(w * 0.35, 1.5))
+    ctx.stroke()
+
+
+def relleno_solido(ctx, cam, key, color, a):
+    """Strong flat color that keeps the terrain underneath (HSL color blend), with a white glowing outline."""
+    rings = region(key, cam)
+    ctx.save()
+    ctx.new_path()
+    B.ruta_anillos(ctx, cam, rings)
+    ctx.set_operator(cairo.OPERATOR_HSL_COLOR)
+    ctx.set_source_rgba(*color[:3], a)
+    ctx.fill_preserve()
+    ctx.set_operator(cairo.OPERATOR_SOFT_LIGHT)
+    ctx.set_source_rgba(*color[:3], 0.9 * a)
+    ctx.fill_preserve()
+    ctx.set_operator(cairo.OPERATOR_OVER)
+    ctx.set_source_rgba(*color[:3], 0.32 * a)
+    ctx.fill()
+    ctx.restore()
+    for w, k in ((16, 0.12), (8, 0.25), (3.2, 0.95)):
+        ctx.new_path()
+        B.ruta_anillos(ctx, cam, rings)
+        ctx.set_source_rgba(1, 1, 1, k * a)
+        ctx.set_line_width(w)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke()
+
+
+def mastil(ctx, x, y, a3, a, t, h=230):
+    """Flag on a wooden pole planted at (x, y); the pole grows up and the flag unrolls."""
+    sup = bandera(a3)
+    sube = B.suave(a * 1.4)
+    top = y - h * sube
+    ctx.new_path()  # shadow on the ground
+    ctx.save()
+    ctx.translate(x + 6, y + 2)
+    ctx.scale(1, 0.35)
+    ctx.arc(0, 0, 22, 0, 2 * math.pi)
+    ctx.restore()
+    ctx.set_source_rgba(0, 0, 0, 0.45 * a)
+    ctx.fill()
+    g = cairo.LinearGradient(x - 6, 0, x + 6, 0)
+    g.add_color_stop_rgba(0, 0.38, 0.24, 0.12, a)
+    g.add_color_stop_rgba(0.45, 0.72, 0.52, 0.30, a)
+    g.add_color_stop_rgba(1, 0.30, 0.18, 0.09, a)
+    ctx.set_source_rgba(0, 0, 0, 0.5 * a)
+    ctx.rectangle(x - 7.5, top - 2, 15, y - top + 2)
+    ctx.fill()
+    ctx.set_source(g)
+    ctx.rectangle(x - 6, top, 12, y - top)
+    ctx.fill()
+    ctx.arc(x, top - 4, 9, 0, 2 * math.pi)
+    ctx.set_source_rgba(*B.GOLD[:3], a)
+    ctx.fill()
+    if sup is None:
+        return
+    abre = B.suave((a - 0.45) / 0.55)
+    if abre <= 0:
+        return
+    fw, fh = h * 0.78, h * 0.52
+    sw, sh = sup.get_width(), sup.get_height()
+    ctx.save()
+    ctx.translate(x + 5, top + 4 + 3 * math.sin(t * 3))
+    ctx.scale(fw * abre / sw, fh / sh)
+    ctx.set_source_rgba(0, 0, 0, 0.35 * a)
+    ctx.rectangle(12, 14, sw, sh)
+    ctx.fill()
+    ctx.set_source_surface(sup, 0, 0)
+    ctx.paint_with_alpha(a)
+    ctx.restore()
+
+
+def texto_girado(ctx, x, y, t1, t2, ang, a, tam=86, color=None):
+    """Big measurement text (e.g. '20 km' over '12 mi') rotated to follow a coast or border; pops in."""
+    color = color or B.GOLD
+    pop = 0.6 + 0.4 * B.ease_back(min(a, 1))
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(math.radians(ang))
+    ctx.scale(pop, pop)
+    B.texto(ctx, t1, 0, -tam * 0.32 if t2 else 0, tam, color, borde=10, alpha=a)
+    if t2:
+        B.texto(ctx, t2, 0, tam * 0.55, tam * 0.55, B.WHITE, borde=8, alpha=a)
+    ctx.restore()
+
+
+def extras(ctx, cam, e, t, aparece):
+    """Drawn after the map: neon lines, coastline highlights, rotated measurement text, flagpoles."""
+    for ln in e.get("neones", []):
+        p = aparece(ln.get("d", 0.5), ln.get("dur", 1.2))
+        if p > 0:
+            neon(ctx, cam, ln["pts"], col(ln.get("c", "gold")), p, ln.get("w", 7))
+    for c in e.get("costas", []):
+        p = aparece(c.get("d", 0.5), c.get("dur", 1.0))
+        if p > 0:
+            for pts in costa(c["a3"], c.get("caja")):
+                neon(ctx, cam, pts, col(c.get("c", "gold")), p, c.get("w", 10))
+    for tx in e.get("textos", []):
+        a = aparece(tx.get("d", 1.2), 0.4)
+        if a > 0:
+            texto_girado(ctx, *cam.xy(*tx["ll"]), tx["t"], tx.get("t2"), tx.get("ang", 0), a, tx.get("size", 86),
+                         col(tx.get("c", "gold")))
+    for m in e.get("mastiles", []):
+        a = aparece(m.get("d", 0.4), 0.8)
+        if a > 0:
+            mastil(ctx, *cam.xy(*m["ll"]), m["a3"], a, t, m.get("h", 230))

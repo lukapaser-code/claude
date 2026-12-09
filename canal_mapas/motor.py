@@ -1424,6 +1424,9 @@ def texto_girado(ctx, x, y, t1, t2, ang, a, tam=86, color=None):
     """Big measurement text (e.g. '20 km' over '12 mi') rotated to follow a coast or border; pops in."""
     color = color or B.GOLD
     pop = 0.6 + 0.4 * B.ease_back(min(a, 1))
+    m = tam * 1.3  # keep it on screen while the camera is still moving
+    x = min(max(x, L["x0"] + m), L["x1"] - m)
+    y = min(max(y, L["y0"] - 100 + m * 0.5), L["y1"] + 60)
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(math.radians(ang))

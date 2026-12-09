@@ -51,7 +51,7 @@ costas = dict(
              colores={"COD": "blue", "AGO": "red", "COG": "grey"},
              mastiles=[dict(a3="COD", ll=(13.6, -5.2), d=0.3, h=200)],
              costas=[dict(a3="COD", caja=COD_COSTA, c="gold", d=1.6, w=12)],
-             textos=[dict(t="37 km", t2="23 mi", ll=(11.75, -5.75), ang=0, d=2.6, size=80)],
+             textos=[dict(t="37 km", t2="23 mi", ll=(12.05, -6.45), ang=0, d=4.0, size=80)],
              voz="Number three: DR Congo. Africa's second-largest country, and just thirty-seven kilometers, "
                  "won in 1885 at the Congo River's mouth.",
              voz_tts="Number three: D R Congo. Africa's second-largest country, and just thirty-seven kilometers, "

@@ -1562,10 +1562,11 @@ def extras(ctx, cam, e, t, aparece):
         a = aparece(c.get("d", 1.0), 0.25)
         if a > 0:
             if e.get("relleno") == "solido":
-                relleno_solido(ctx, cam, c["key"], col(c["c"]), a)
+                relleno_solido(ctx, cam, c.get("key", c.get("a3")), col(c["c"]), a)
             else:
-                rellenar(ctx, cam, c["key"], col(c["c"], 0.85 * a), (1, 1, 1, 0.8 * a))
-                brillo(ctx, cam, c["key"], a, col(c["c"]))
+                k = c.get("key", c.get("a3"))
+                rellenar(ctx, cam, k, col(c["c"], 0.85 * a), (1, 1, 1, 0.8 * a))
+                brillo(ctx, cam, k, a, col(c["c"]))
     for ln in e.get("neones", []):
         p = aparece(ln.get("d", 0.5), ln.get("dur", 1.2))
         if p > 0:

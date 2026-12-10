@@ -27,6 +27,9 @@ VISUALES = ("arcos", "anillos", "rios", "rio", "lineas", "medidas", "flechas", "
             "curvas", "carteles", "foto_completa", "marcas", "iconos", "retratos", "fotos", "caras", "dice",
             "neones", "costas", "textos", "mastiles", "lagos")
 
+EXTRA_RITMO = ("contadores", "sellos", "moviles", "cambios")
+VISUALES = VISUALES + EXTRA_RITMO
+
 RELLENO = ("let's dive", "dive into", "delve", "fascinating", "intriguing", "interestingly", "in conclusion",
            "it's worth noting", "worth mentioning", "rich history", "tapestry", "testament to", "buckle up",
            "you won't believe", "have you ever wondered", "here's the thing", "here's the twist", "truly",
@@ -103,6 +106,15 @@ def revisar(v, todos):
             avisos.append(f"Escena {i} '{e['titulo']}': misma cámara que la anterior y sin cam_fin (imagen quieta).")
         if not propios and not e.get("cta"):
             avisos.append(f"Escena {i} '{e['titulo']}': solo pinta países. Sumá flecha, línea, río, marca, ícono...")
+        # pacing: the best Shorts in the niche show something new every 2-3.5 s (vidIQ, WhyMap)
+        dur = len(_voz(e).split()) / 2.6 + e.get("pausa", 0.35)
+        marcas = sorted({0.0, dur} | {float(x.get("d", 0.5)) for k in VISUALES + EXTRA_RITMO
+                                       for x in (e.get(k) if isinstance(e.get(k), list) else [])
+                                       if isinstance(x, dict) and x.get("d", 0.5) < dur})
+        hueco = max((b - a, a) for a, b in zip(marcas, marcas[1:]))
+        if hueco[0] > 3.5:
+            avisos.append(f"Escena {i} '{e['titulo']}': ~{hueco[0]:.1f} s sin nada nuevo en pantalla (desde "
+                          f"{hueco[1]:.1f} s). Sumá un sello, contador, móvil, cambio de color o etiqueta con 'd'.")
     if len(tipos) < 6:
         avisos.append(f"Poca variedad visual en el video ({len(tipos)} recursos: {sorted(tipos)}). Apuntá a 6 o más.")
 

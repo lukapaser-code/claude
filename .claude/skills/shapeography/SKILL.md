@@ -58,6 +58,15 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
   `neones=[dict(pts, c, d, w)]`, `textos=[dict(t="20 km", t2="12 mi", ll, ang, size, d)]` (big rotated numbers,
   always km + mi), `mastiles=[dict(a3, ll, d, h)]` (flag on a pole; keep it inside the frame at the end of the
   `cam_fin` push), `cam_fin=(lon, lat, km)`. Example: `semana3.py`.
+- **Something new on screen every 2-3.5 s** (WhyMap pattern, vidIQ study `investigacion/vidiq/INFORME.md`).
+  `revisar.py` warns when a scene has a gap > 3.5 s. Tools, each with its own sound effect added automatically:
+  `sellos=[dict(t="STILL RUSSIAN", xy=(470, 720) or ll, d, ang=-6, size=84)]` (rubber stamp, "impacto"),
+  `contadores=[dict(xy or ll, de=0, a=375000, sub="people", d, dur=1.8, size=96)]` (number that counts up, "tic"),
+  `moviles=[dict(e="🚢", pts=[ll, ll, ...], d, dur, r=60, espejo=True, girar=False)]` (icon moving along a path with
+  a dashed wake, "whoosh"), `cambios=[dict(a3, c, d)]` (a country changes color mid-scene, "corte").
+  Put stamps and counters where they do not touch the distance labels or flags (check the frames).
+- Hook = protagonist + number + "still today" in ≤ 3 s. Hits in the niche end with a question to the viewer
+  ("Which one would you visit?") or a line that loops.
 - Photos: 1-2 per Short at the key moment (`fotos` polaroid card, `retratos` round portrait on the map).
   Get them with `python fotos.py buscar "..."` / `bajar "File:..." name.jpg` (Wikimedia Commons, free licenses only;
   needs commons.wikimedia.org + upload.wikimedia.org in the environment) and put `motor.creditos(video)` in the description.

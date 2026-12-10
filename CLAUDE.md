@@ -41,6 +41,8 @@ corre solo al arrancar y permite naciscdn.org (relieve). En el entorno "Default"
   28–51 s 50→40 % (~0,45 puntos por segundo, bien); 51–54 s 40→17 % ("Follow for more").
   Reglas: el "Why?" o la promesa en ≤ 3 s, **sin escena FOLLOW**, cerrar con un remate que haga loop, y una cámara
   nueva o `cam_fin` en cada escena. 28 % del público fue de Rusia: el tema atrae al país protagonista.
+- **Ritmo (estudio vidIQ, `investigacion/vidiq/INFORME.md`):** los Shorts que explotan en el nicho cambian algo en
+  pantalla cada 2–3,5 s. Motor: `sellos`, `contadores`, `moviles`, `cambios` (con sonido). `revisar.py` avisa huecos.
 - **Antes de renderizar, `python revisar.py semanaN.py`** (identidad propia de cada video para la monetización,
   variedad visual, relleno de IA y pronunciación). Cada video lleva `formato=`; rotar formatos.
 - **Antimeridiano:** la cámara no da la vuelta en 180°. Para Alaska/Bering, copiar los anillos rusos 360° al oeste

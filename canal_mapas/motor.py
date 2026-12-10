@@ -1139,6 +1139,27 @@ def preparar_voces(v):
         B.tts_en(e.get("voz_tts", e["voz"]), ruta_voz(v, i, e))
 
 
+def sfx_tic():
+    t = np.arange(int(0.03 * SR)) / SR
+    return (np.sin(2 * np.pi * 2400 * t) * np.exp(-t * 180) * 0.35).astype(np.float32)
+
+
+def sfx_impacto():
+    """Low thud for stamps."""
+    t = np.arange(int(0.45 * SR)) / SR
+    golpe = np.sin(2 * np.pi * (110 - 60 * t) * t) * np.exp(-t * 9)
+    ruido = np.random.default_rng(7).standard_normal(len(t)) * np.exp(-t * 40) * 0.25
+    return ((golpe + ruido) * 0.9).astype(np.float32)
+
+
+def sfx_corte():
+    """Bright noise sweep for a cut / split."""
+    t = np.arange(int(0.3 * SR)) / SR
+    ruido = np.random.default_rng(3).standard_normal(len(t))
+    tono = np.sin(2 * np.pi * (3000 - 6000 * t) * t)
+    return ((ruido * 0.25 + tono * 0.3) * np.sin(np.pi * t / 0.3) ** 2 * 0.8).astype(np.float32)
+
+
 def armar(v):
     """Voice timing, audio mix and scene/caption timeline of a video. Returns (escenas, subs, total, ruta_audio)."""
     tmp = os.path.join(SALIDA, "tmp", v["id"])
@@ -1165,6 +1186,19 @@ def armar(v):
             pp = B.P.pop()
             q = int((vis + g.get("d", 0.5 if "src" in g else 0.8)) * SR)
             sfx[q:q + len(pp)] += pp[: max(n - q, 0)] * 1.6
+    for i, (ini, dur, a) in enumerate(pistas):  # one sound per on-screen action (stamp, counter, cut, mover)
+        vis = PORTADA_S if i == 0 else ini - 0.2
+        e_ = v["escenas"][i]
+        sonidos = [(sl.get("d", 1.0), sfx_impacto()) for sl in e_.get("sellos", [])]
+        sonidos += [(c.get("d", 1.0), sfx_corte()) for c in e_.get("cambios", [])]
+        sonidos += [(m.get("d", 0.5), B.P.whoosh(rng) * 0.8) for m in e_.get("moviles", [])]
+        for c in e_.get("contadores", []):
+            d0, dd = c.get("d", 0.8), c.get("dur", 1.6)
+            sonidos += [(d0 + dd * (1 - (1 - k / 12) ** (1 / 3)), sfx_tic()) for k in range(12)]
+        for d_, snd in sonidos:
+            q = int((vis + d_) * SR)
+            if 0 <= q < n:
+                sfx[q:q + len(snd)] += snd[: n - q]
     voz /= np.max(np.abs(voz)) + 1e-6
     env = np.convolve(np.abs(voz), np.ones(int(0.15 * SR)) / int(0.15 * SR), mode="same")
     mus = B.P.musica(total, sum(map(ord, v["id"])) % 50) * 0.16 * (1 - 0.5 * np.clip(env * 8, 0, 1))
@@ -1437,8 +1471,101 @@ def texto_girado(ctx, x, y, t1, t2, ang, a, tam=86, color=None):
     ctx.restore()
 
 
+def contador(ctx, x, y, v0, v1, p, a, fmt="{:,.0f}", tam=110, color=None, sub=None):
+    """Number that counts up from v0 to v1 (ease-out), big and gold, with an optional small line under it."""
+    color = color or B.GOLD
+    q = 1 - (1 - min(max(p, 0), 1)) ** 3
+    v = v0 + (v1 - v0) * q
+    pop = 1.0 + 0.12 * math.sin(min(p, 1) * math.pi) if p < 1 else 1.0
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(pop, pop)
+    B.texto(ctx, fmt.format(v), 0, 0, tam, color, borde=12, alpha=a)
+    if sub:
+        B.texto(ctx, sub, 0, tam * 0.75, tam * 0.42, B.WHITE, borde=8, alpha=a)
+    ctx.restore()
+
+
+def sello(ctx, x, y, txt, a, ang=-8, tam=96, color=None):
+    """Stamp: a big framed word that slams down (starts big, lands with a small bounce)."""
+    color = color or col("red")
+    k = 2.2 - 1.2 * B.ease_back(min(a * 1.15, 1))
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(math.radians(ang))
+    ctx.scale(k, k)
+    ctx.select_font_face(B.FONT_TITLE)
+    ctx.set_font_size(tam)
+    ext = ctx.text_extents(txt)
+    w, h = ext.width + 60, tam * 1.25
+    al = min(a * 1.6, 1)
+    ctx.new_path()
+    ctx.rectangle(-w / 2, -h / 2, w, h)
+    ctx.set_source_rgba(0, 0, 0, 0.35 * al)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(*color[:3], al)
+    ctx.set_line_width(10)
+    ctx.stroke()
+    B.texto(ctx, txt, 0, 0, tam, color, borde=8, alpha=al)
+    ctx.restore()
+
+
+def movil(ctx, cam, m, p, a):
+    """An icon (ship, tank, plane...) travelling along a path, turned a little toward where it goes."""
+    xy = [cam.xy(*q) for q in m["pts"]]
+    seg = [math.dist(xy[i], xy[i + 1]) for i in range(len(xy) - 1)]
+    obj, acum = (sum(seg) or 1) * min(max(p, 0), 1), 0
+    x, y, ang = xy[0][0], xy[0][1], 0.0
+    for i, s_ in enumerate(seg):
+        if acum + s_ >= obj or i == len(seg) - 1:
+            f = min((obj - acum) / s_, 1) if s_ else 0
+            x = xy[i][0] + (xy[i + 1][0] - xy[i][0]) * f
+            y = xy[i][1] + (xy[i + 1][1] - xy[i][1]) * f
+            ang = math.atan2(xy[i + 1][1] - xy[i][1], xy[i + 1][0] - xy[i][0])
+            break
+        acum += s_
+    if m.get("estela", True):  # dashed wake behind it
+        ctx.save()
+        ctx.new_path()
+        ctx.move_to(*xy[0])
+        acum = 0
+        for i, s_ in enumerate(seg):
+            if acum + s_ >= obj:
+                ctx.line_to(x, y)
+                break
+            ctx.line_to(*xy[i + 1])
+            acum += s_
+        ctx.set_dash([10, 10])
+        ctx.set_source_rgba(1, 1, 1, 0.75 * a)
+        ctx.set_line_width(4)
+        ctx.stroke()
+        ctx.restore()
+    r = m.get("r", 70)
+    sup = icono(m["e"], int(r * 2), blanco=False)
+    if sup is None:
+        return
+    ctx.save()
+    ctx.translate(x, y + 2 * math.sin(p * 40))
+    if m.get("girar"):
+        ctx.rotate(ang)
+    elif math.cos(ang) < 0 and m.get("espejo", True):
+        ctx.scale(-1, 1)
+    ctx.scale(2 * r / sup.get_width(), 2 * r / sup.get_height())
+    ctx.set_source_surface(sup, -sup.get_width() / 2, -sup.get_height() / 2)
+    ctx.paint_with_alpha(a)
+    ctx.restore()
+
+
 def extras(ctx, cam, e, t, aparece):
-    """Drawn after the map: neon lines, coastline highlights, rotated measurement text, flagpoles."""
+    """Drawn after the map: recolors, neon lines, coastlines, measurement text, flagpoles, counters, stamps, movers."""
+    for c in e.get("cambios", []):  # a region changes color mid-scene (a split, a handover)
+        a = aparece(c.get("d", 1.0), 0.25)
+        if a > 0:
+            if e.get("relleno") == "solido":
+                relleno_solido(ctx, cam, c["key"], col(c["c"]), a)
+            else:
+                rellenar(ctx, cam, c["key"], col(c["c"], 0.85 * a), (1, 1, 1, 0.8 * a))
+                brillo(ctx, cam, c["key"], a, col(c["c"]))
     for ln in e.get("neones", []):
         p = aparece(ln.get("d", 0.5), ln.get("dur", 1.2))
         if p > 0:
@@ -1457,3 +1584,18 @@ def extras(ctx, cam, e, t, aparece):
         a = aparece(m.get("d", 0.4), 0.8)
         if a > 0:
             mastil(ctx, *cam.xy(*m["ll"]), m["a3"], a, t, m.get("h", 230))
+    for m in e.get("moviles", []):
+        p = aparece(m.get("d", 0.5), m.get("dur", 2.0))
+        if p > 0:
+            movil(ctx, cam, m, p, min(p * 6, 1))
+    for c in e.get("contadores", []):
+        p = aparece(c.get("d", 0.8), c.get("dur", 1.6))
+        if p > 0:
+            x, y = cam.xy(*c["ll"]) if "ll" in c else c["xy"]
+            contador(ctx, x, y, c.get("de", 0), c["a"], p, min(p * 5, 1), c.get("fmt", "{:,.0f}"),
+                     c.get("size", 110), col(c.get("c", "gold")), c.get("sub"))
+    for sl in e.get("sellos", []):
+        a = aparece(sl.get("d", 1.0), 0.3)
+        if a > 0:
+            x, y = cam.xy(*sl["ll"]) if "ll" in sl else sl["xy"]
+            sello(ctx, x, y, sl["t"], a, sl.get("ang", -8), sl.get("size", 96), col(sl.get("c", "red")))

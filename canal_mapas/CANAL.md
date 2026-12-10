@@ -124,6 +124,9 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
    El remate tiene que enganchar con la primera frase para que el video vuelva a empezar (loop). La pregunta va en
    el comentario fijado.
 6. **Que la imagen nunca quede quieta:** cada escena con otra cámara o con `cam_fin`.
+7. **Algo nuevo en pantalla cada 2–3,5 s** (lo que hacen los Shorts que explotan, ver
+   `investigacion/vidiq/INFORME.md`): sellos ("STILL RUSSIAN"), contadores que suben, íconos que se mueven por una
+   ruta, cambios de color, etiquetas que aparecen. Cada uno trae su efecto de sonido.
 
 **Rotación de formatos (para que cada video tenga identidad propia y no parezca hecho en serie):**
 cada video lleva `formato=` y se alterna entre `pregunta` (un lugar: "Why is X like this?"), `historia` (un hecho

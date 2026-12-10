@@ -35,6 +35,7 @@ costas = dict(
              mastiles=[dict(a3="IRQ", ll=(47.0, 30.9), d=0.3)],
              costas=[dict(a3="IRQ", c="gold", d=1.4)],
              textos=[dict(t="58 km", t2="36 mi", ll=(48.6, 29.55), ang=0, d=2.4, size=80)],
+             sellos=[dict(t="KUWAIT KEPT IT", xy=(470, 1180), d=5.0, ang=-6, size=80)],
              voz="Number five: Iraq, fifty-eight kilometers. Britain drew its borders in the 1920s, "
                  "and Kuwait kept the coast.",
              voz_tts="Number five: Iraq, fifty-eight kilometers. Britain drew its borders in the nineteen "
@@ -43,7 +44,9 @@ costas = dict(
              colores={"SVN": "violet", "HRV": "red", "ITA": "grey"},
              mastiles=[dict(a3="SVN", ll=(14.1, 45.8), d=0.3, h=200)],
              costas=[dict(a3="SVN", c="gold", d=1.2)],
-             textos=[dict(t="47 km", t2="29 mi", ll=(13.35, 45.42), ang=-20, d=2.0, size=80)],
+             textos=[dict(t="47 km", t2="29 mi", ll=(13.25, 45.27), ang=-20, d=2.0, size=80)],
+             neones=[dict(pts=[(13.6, 45.53), (13.42, 45.5), (13.15, 45.55)], c="white", d=3.6, dur=1.0, w=7)],
+             sellos=[dict(t="CROATIA: NO", xy=(470, 1180), d=5.6, ang=-6, size=84)],
              voz="Number four: Slovenia, forty-seven kilometers. A 2017 ruling gave it a path "
                  "to open sea. Croatia rejects it.",
              voz_tts="Number four: Slovenia, forty-seven kilometers. A twenty seventeen ruling gave it a path "
@@ -53,6 +56,8 @@ costas = dict(
              mastiles=[dict(a3="COD", ll=(13.6, -5.2), d=0.3, h=200)],
              costas=[dict(a3="COD", caja=COD_COSTA, c="gold", d=1.6, w=12)],
              textos=[dict(t="37 km", t2="23 mi", ll=(12.05, -6.45), ang=0, d=4.0, size=80)],
+             contadores=[dict(xy=(580, 1190), de=0, a=2345409, sub="km² of land", d=1.4, dur=1.8, size=96)],
+             sellos=[dict(t="1885", xy=(700, 900), d=6.6, ang=-8, size=90)],
              voz="Number three: DR Congo. Africa's second-largest country, and just thirty-seven kilometers, "
                  "won in 1885 at the Congo River's mouth.",
              voz_tts="Number three: D R Congo. Africa's second-largest country, and just thirty-seven kilometers, "
@@ -61,7 +66,9 @@ costas = dict(
              colores={"JOR": "red", "SAU": "green", "ISR": "grey", "EGY": "grey"},
              mastiles=[dict(a3="JOR", ll=(35.5, 29.75), d=0.3, h=190)],
              costas=[dict(a3="JOR", c="gold", d=1.2)],
-             textos=[dict(t="26 km", t2="16 mi", ll=(34.55, 29.25), ang=0, d=2.0, size=80)],
+             textos=[dict(t="26 km", t2="16 mi", ll=(34.45, 29.25), ang=0, d=2.0, size=80)],
+             moviles=[dict(e="🚢", pts=[(34.62, 28.1), (34.75, 28.65), (34.88, 29.15)], d=3.6, dur=2.6, r=60)],
+             sellos=[dict(t="LAND SWAP", xy=(470, 720), d=5.4, ang=-6, size=84)],
              voz="Number two: Jordan, twenty-six kilometers. In 1965, it swapped desert with Saudi Arabia "
                  "to stretch its coast at Aqaba.",
              voz_tts="Number two: Jordan, twenty-six kilometers. In nineteen sixty-five, it swapped desert with "
@@ -71,6 +78,8 @@ costas = dict(
              mastiles=[dict(a3="BIH", ll=(17.8, 43.12), d=0.3, h=190)],
              costas=[dict(a3="BIH", c="gold", d=1.4, w=12)],
              textos=[dict(t="20 km", t2="12 mi", ll=(17.33, 42.8), ang=-8, d=2.2, size=80)],
+             etiquetas=[dict(t="Ragusa (Dubrovnik)", ll=(18.15, 42.55), c="cream", d=4.4)],
+             sellos=[dict(t="BUFFER ZONE", xy=(470, 720), d=6.0, ang=-6, size=84)],
              voz="Number one: Bosnia, twenty kilometers at Neum. In 1699, Ragusa gave this strip "
                  "to the Ottomans, as a buffer against Venice.",
              voz_tts="Number one: Bosnia, twenty kilometers at Ne-oom. In sixteen ninety-nine, Ragusa gave this "
@@ -79,7 +88,8 @@ costas = dict(
              estilo="vector",
              costas=[dict(a3="BIH", c="gold", d=0.0, dur=0.01, w=12)],
              neones=[dict(pts=PUENTE, c="white", d=1.4, dur=1.0, w=9)],
-             etiquetas=[dict(t="Peljesac Bridge, 2022", ll=(17.45, 42.87), c="cream", d=2.2)],
+             etiquetas=[dict(t="Pelješac Bridge, 2022", ll=(17.45, 42.87), c="cream", d=2.2)],
+             sellos=[dict(t="DETOUR", xy=(470, 1180), d=4.4, ang=-6, size=90)],
              carteles=[dict(t="NEUM", ll=NEUM, d=0.5)],
              voz="It cuts Croatia in two. So in 2022, Croatia built a bridge, just to go around it.",
              voz_tts="It cuts Croatia in two. So in twenty twenty-two, Croatia built a bridge, just to go around it."),

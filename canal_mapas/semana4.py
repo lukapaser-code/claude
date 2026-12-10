@@ -35,6 +35,7 @@ def _amur_abajo():
 
 
 AMUR = _amur_abajo()
+FRONTERA = M.frontera_comun("XMA", "CHN")  # the 1860 line: Amur + Ussuri, from the data
 PUERTO = [(132.6, 42.2), (132.1, 42.75), (131.88, 43.08)]  # ship coming into the Golden Horn Bay
 
 BASE = {"CHN": "red", "RUS": "blue", "MNG": "grey", "PRK": "grey", "KOR": "grey", "JPN": "grey"}
@@ -96,7 +97,7 @@ manchuria_v = dict(
              mastiles=[dict(a3="CHN", ll=(130.35, 42.68), d=0.6, h=190)],
              voz="China lost its whole coast on this sea. Today its border stops just short of the water, "
                  "on the Tumen River."),
-        dict(titulo="STILL TODAY", cam=(129.0, 46.5, 3000), cam_fin=(131.0, 47.5, 2400),
+        dict(titulo="NEW MAPS", cam=(129.0, 46.5, 3000), cam_fin=(131.0, 47.5, 2400),
              colores={**BASE, "XMA": "blue"},
              mastiles=[dict(a3="RUS", ll=(139.5, 49.5), d=0.4, h=200)],
              sellos=[dict(t="BORDER SETTLED 2008", xy=(470, 800), d=1.6, ang=-6, size=70),
@@ -107,6 +108,12 @@ manchuria_v = dict(
                  "China's official maps print Vladivostok's old Chinese name: Haishenwai.",
              voz_tts="In two thousand eight, China and Russia settled the last piece of their border. But since "
                      "twenty twenty-three, China's official maps print Vladivostok's old Chinese name: High-shen-why."),
+        dict(titulo="TODAY", cam=(129.0, 46.5, 3000), cam_fin=(124.0, 44.5, 4300), pausa=0.7,
+             colores={**BASE, "XMA": "blue"},
+             lineas=[dict(pts=ln, c="gold", d=1.3, dur=0.8, w=8, dash=[22, 14]) for ln in FRONTERA if len(ln) > 5],
+             sellos=[dict(t="RUSSIA HOLDS IT", xy=(470, 760), d=0.2, ang=-6, size=80, c="blue"),
+                     dict(t="CHINA REMEMBERS", xy=(470, 1180), d=1.5, ang=6, size=80)],
+             voz="Russia holds it. China remembers it."),
     ],
 )
 

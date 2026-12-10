@@ -14,7 +14,8 @@ Como siempre:
 Formato: **historia** (rota con la lista de no_coast). Es el primer Short hecho con las reglas del estudio de vidIQ:
 - El gancho dura 2 s: "China once owned all of this" (protagonista + "todavía hoy").
 - Algo nuevo en pantalla cada 2–3,5 s: contador, sellos, barcos que se mueven, cambios de color y la costa en neón.
-- Cierra con el nombre chino de Vladivostok, que engancha con la primera frase y hace loop.
+- Cierra con un remate ("Russia holds it. China remembers it.") sobre el mismo plano del arranque, para que el loop
+  quede limpio: al volver a empezar dice "China once owned all of this".
 
 ---
 

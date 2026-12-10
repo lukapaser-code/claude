@@ -35,6 +35,7 @@ RECTAS = [("EGY", "SDN"), ("EGY", "LBY"), ("LBY", "TCD"), ("NAM", "BWA"), ("MLI"
 # ---------------------------------------------------------------- 1 Kaliningrad
 kaliningrad = dict(
     id="kaliningrad",
+    formato="pregunta",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="Why does Russia own a piece of the EU? 🇷🇺🇪🇺",
     banderas=True,
     portada=dict(l1="RUSSIA IN", l2="THE EU?", cam=(23, 55.2, 1500), prota=[KALIN],
@@ -83,6 +84,7 @@ kaliningrad = dict(
 # ---------------------------------------------------------------- 2 African borders
 africa = dict(
     id="africa_borders",
+    formato="patron",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="Why are so many African borders straight? 🌍📏",
     banderas=True,
     estilo="satelite",
@@ -130,6 +132,7 @@ _lon10 = min(_rio, key=lambda x: abs(x + 15.0))
 _y10 = _rio[_lon10]
 gambia = dict(
     id="gambia",
+    formato="pregunta",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="Why is The Gambia so thin? 🇬🇲",
     banderas=True,
     estilo="satelite",
@@ -177,6 +180,7 @@ gambia = dict(
 # ---------------------------------------------------------------- 4 Lesotho
 lesotho = dict(
     id="lesotho",
+    formato="pregunta",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="Why is there a country inside South Africa? 🇱🇸🇿🇦",
     banderas=True,
     estilo="satelite",
@@ -230,6 +234,7 @@ lesotho = dict(
 CEUTA, MELILLA = (-5.31, 35.89), (-2.94, 35.29)
 ceuta = dict(
     id="ceuta_melilla",
+    formato="pregunta",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="Why does Spain own two cities in Africa? 🇪🇸🇲🇦",
     banderas=True,
     estilo="satelite",

@@ -37,6 +37,7 @@ MUNDO = (20, 25, 36000)
 
 video = dict(
     id="cut_off",
+    formato="lista",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="8 Places Cut Off From Their Own Country",
     banderas=True,
     estilo="satelite",

@@ -63,6 +63,10 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
   needs commons.wikimedia.org + upload.wikimedia.org in the environment) and put `motor.creditos(video)` in the description.
 
 ## 4. Check before rendering
+0. `cd canal_mapas && python revisar.py semanaN.py`: format/opening repeated across the channel, slow hook, still
+   pictures, scenes that only highlight a country (aim for 6+ visual tools per video), AI filler phrases, digits or
+   accented letters in the voice, Follow outro; plus the proper names to listen to. Every video needs
+   `formato=` (pregunta | historia | patron | comparacion | lista): never 3 in a row, at most 1 list per 5 Shorts.
 1. `cd canal_mapas && SOLO_FRAMES=0.2,3,12,25,40 python semanaN.py <id>` → PNGs in `salida/tmp/<id>/`
    (0.2 = the cover frame).
 2. `python zona_segura.py salida/tmp/<id>/frame_12.png /tmp/z.png` and look at it: nothing important in the

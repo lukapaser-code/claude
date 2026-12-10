@@ -125,6 +125,22 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
    el comentario fijado.
 6. **Que la imagen nunca quede quieta:** cada escena con otra cámara o con `cam_fin`.
 
+**Rotación de formatos (para que cada video tenga identidad propia y no parezca hecho en serie):**
+cada video lleva `formato=` y se alterna entre `pregunta` (un lugar: "Why is X like this?"), `historia` (un hecho
+contado como relato), `patron` (algo que se repite en muchos lugares), `comparacion` (dos lugares o dos épocas) y
+`lista` (ranking). Nunca 3 seguidos del mismo y como máximo 1 lista cada 5 Shorts. Cada uno con su propia primera
+frase (nada de abrir siempre con "Why..." o "Five countries...").
+
+**Antes de renderizar:** `python revisar.py semanaN.py`. Avisa:
+- formato o arranque repetidos;
+- gancho lento;
+- imagen quieta o escenas que solo pintan países (mínimo 6 recursos visuales por video: flechas, líneas, ríos,
+  marcas, íconos, costas, textos...);
+- frases de relleno típicas de IA, cifras o letras raras que la voz puede leer mal;
+- el cierre "Follow".
+
+También lista los nombres que hay que escuchar en el MP4. Releer el guion en voz alta y cortar lo que no sea un dato.
+
 **Video largo (8–12 min, horizontal 1920x1080)**: misma lógica, con 5–7 capítulos, un gancho que
 "abre un loop" en los primeros 30 s, y la pantalla final con 2 videos recomendados.
 
@@ -168,7 +184,10 @@ de Shorts en 90 días). Los Shorts traen suscriptores; los largos traen horas y 
 - [ ] **No subir el `.srt`** en los Shorts: ya traen subtítulos grabados y YouTube los mostraría duplicados.
 - [ ] Lista de reproducción asignada.
 - [ ] "Contenido alterado o sintético": **No** (mapas animados, no realista). La voz IA se aclara en la descripción.
+  Solo se marca "Sí" si algo parece real y no lo es: una voz que imita a una persona real, una persona o un hecho
+  recreados de forma realista, o una foto o filmación alterada. Un narrador de texto a voz genérico no la requiere.
 - [ ] Ningún video es una copia con plantilla de otro: tema, guion y animaciones distintas (política de contenido no auténtico).
+- [ ] `python revisar.py semanaN.py` sin avisos importantes y los nombres de la lista "para escuchar" suenan bien.
 
 ## 8. Banco de temas (los datos se verifican al escribir cada guion)
 

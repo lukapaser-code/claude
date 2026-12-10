@@ -17,6 +17,7 @@ PUENTE = [(17.546, 42.943), (17.524, 42.921)]  # Peljesac Bridge, Komarna -> Bri
 
 costas = dict(
     id="no_coast",
+    formato="lista",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="Countries that BARELY touch the sea 🌊",
     estilo="satelite",
     relleno="solido",

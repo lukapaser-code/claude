@@ -43,6 +43,7 @@ DEZHNEV, PRINCE_WALES = (-169.65, 66.08), (-168.09, 65.62)
 # ---------------------------------------------------------------- 1 Alaska
 alaska = dict(
     id="alaska",
+    formato="historia",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
     titulo_yt="Why did Russia sell Alaska? 🇷🇺🇺🇸",
     banderas=True,
     estilo="satelite",

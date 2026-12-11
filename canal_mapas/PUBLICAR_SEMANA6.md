@@ -23,6 +23,11 @@ de Asia. Es el primer Short con el kit infográfico:
 - Es un tema que **invita a discutir en los comentarios** (hay quien dice que Finlandia sí es escandinava). Eso es
   bueno para el alcance: responder con las fuentes, sin pelear. Por eso el guion dice "strict sense" en la descripción.
 
+**Miniatura:** `salida/nordic_miniatura.jpg` (1080×1920, la arma `python miniatura_nordic.py`). Arriba
+"SCANDINAVIA" con los 3 países en verde, abajo "NORDIC" con los 5 en dorado y un "?" en Finlandia e Islandia, y un
+"≠" rojo en el corte. Se sube desde la app de YouTube al publicar el Short (Editar miniatura → elegir de la galería).
+Si no aparece esa opción, queda la portada del primer cuadro ("TWO OF THESE AREN'T SCANDINAVIAN").
+
 ---
 
 ## Scandinavia vs Nordic: what's the difference?

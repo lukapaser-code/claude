@@ -53,6 +53,12 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
 - GeoGlobeTales kit: `iconos` (glowing hexagon + white Twemoji icon), `marcas` (dot, leader line, name, optional
   dashed box), `retratos` with `silueta=True`; waving flags + sticker shadow come automatically in satellite style.
   Add "Icons: Twemoji (CC BY 4.0)." to the description when icons are used.
+- Infographic kit (GeoGlobeTales, since 11/12; example `demo_kit.py`): `relleno="rayado"` (translucent color,
+  diagonal hatching, glowing white edge), `rotulos=[dict(t, ll|xy, d, size, signo="?", t2)]` (big 3D name ON the
+  region; use it instead of a fixed top title when a scene introduces a region), `paneles=[dict(cam, colores, t, d)]`
+  (2–3 views cut by slanted white lines, for "X vs Y"), `tablero=dict(ancho_km, piezas=[dict(key, xy, n, t, t2, d)])`
+  (blueprint board, satellite cut-outs at one real scale: true-size comparisons and rankings; keep pieces at
+  x<850 in the 860–1500 band), `poblar=[dict(key, e="🧍", n, d, dur)]` (icons fill a region, for population).
 - Niche look (WorldJike / Que Tiene, since 09/12): `relleno="solido"` on the video (strong flat colors that keep
   the terrain, white glowing outline), `costas=[dict(a3, caja, c, d, w)]` (coastline from the data, lit up as neon),
   `neones=[dict(pts, c, d, w)]`, `textos=[dict(t="20 km", t2="12 mi", ll, ang, size, d)]` (big rotated numbers,

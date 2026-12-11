@@ -25,7 +25,8 @@ FORMATOS = ("pregunta", "historia", "patron", "comparacion", "lista")
 
 VISUALES = ("arcos", "anillos", "rios", "rio", "lineas", "medidas", "flechas", "puntos", "pines", "etiquetas",
             "curvas", "carteles", "foto_completa", "marcas", "iconos", "retratos", "fotos", "caras", "dice",
-            "neones", "costas", "textos", "mastiles", "lagos", "pantalla", "foco")
+            "neones", "costas", "textos", "mastiles", "lagos", "pantalla", "foco", "rotulos", "paneles",
+            "tablero", "poblar")
 
 EXTRA_RITMO = ("contadores", "sellos", "moviles", "cambios")
 VISUALES = VISUALES + EXTRA_RITMO

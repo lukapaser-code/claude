@@ -41,6 +41,13 @@ Video key banderas=True: protagonist and secondary countries are filled with the
   pantalla=dict(l1, l2)                    opening line: the oddity in big type, like the cover (no captions, no title);
                                            use as the first scene, with no country name and no "today we'll see"
   foco=[region keys]                       contrast: everything but these regions goes dark (also on the cover)
+Infographic kit (studied on GeoGlobeTales):
+  relleno="rayado" (video or scene)        translucent color + diagonal hatching + glowing white edge; terrain shows
+  rotulos=[dict(t, ll|xy, d, size, c, t2, signo)]  big 3D word ON the region (pop); signo="?" puts a giant glyph behind
+  paneles=[dict(cam, colores, prota, t, ll, d, relleno)]  split screen, 2 or 3 views cut by slanted white lines
+  tablero=dict(ancho_km, piezas=[dict(key, xy, t, t2, n, d, esc, txy, centrar, centro)])  blueprint board with
+                                           satellite cut-outs at the SAME km scale (true-size comparisons, rankings)
+  poblar=[dict(key, e, n, d, dur, r, barrido)]  icons (default 🧍) fill a region one by one
 Region key: "ISO3" or "ISO3@lon0,lat0,lon1,lat1" (only rings inside that box).
 Map detail: 50m data for wide shots, 10m when the camera is narrower than B.DETALLE_KM (3000 km),
 so tiny places (Ceuta, Vatican, Gambia's coast) are real shapes in close-ups.
@@ -364,11 +371,13 @@ def satelite():
     return _sat["img"]
 
 
-def capa_satelite(ctx, cam, brillo_=0.82):
+def capa_satelite(ctx, cam, brillo_=0.82, vineta=True, bordes=True, caja=None):
+    """Satellite basemap for the camera; caja=(x0, y0, w, h) renders only that screen rectangle."""
     img = satelite()
     hi, wi = img.shape[:2]
-    xs = np.arange(W, dtype=np.float32)
-    ys = np.arange(H, dtype=np.float32)
+    cx0, cy0, cw, ch = caja or (0, 0, W, H)
+    xs = np.arange(cx0, cx0 + cw, dtype=np.float32)
+    ys = np.arange(cy0, cy0 + ch, dtype=np.float32)
     lon = cam.lon + (xs - W / 2) / (cam.k * 111.32 * cam.px_km)
     lat = cam.lat - (ys - H * B.CY) / (110.57 * cam.px_km)
     u = ((lon + 180) / 360 * wi - 0.5) % wi
@@ -384,25 +393,26 @@ def capa_satelite(ctx, cam, brillo_=0.82):
     p = gris + (p - gris) * 1.35  # more saturation
     p = (p - 110) * 1.2 + 110  # more contrast
     p = np.clip(p * brillo_, 0, 255).astype(np.uint8)
-    bgra = np.empty((H, W, 4), np.uint8)
+    bgra = np.empty((ch, cw, 4), np.uint8)
     bgra[..., 0], bgra[..., 1], bgra[..., 2], bgra[..., 3] = p[..., 2], p[..., 1], p[..., 0], 255
-    sup = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, W, H)
-    ctx.set_source_surface(sup, 0, 0)
+    sup = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, cw, ch)
+    ctx.set_source_surface(sup, cx0, cy0)
     ctx.paint()
-    # soft vignette top and bottom so titles and captions read well
-    g = cairo.LinearGradient(0, 0, 0, H)
-    g.add_color_stop_rgba(0, 0, 0, 0, 0.45)
-    g.add_color_stop_rgba(0.3, 0, 0, 0, 0.0)
-    g.add_color_stop_rgba(0.62, 0, 0, 0, 0.0)
-    g.add_color_stop_rgba(1, 0, 0, 0, 0.5)
-    ctx.set_source(g)
-    ctx.paint()
-    ctx.new_path()
-    for pp in B.paises_para(cam).values():
-        B.ruta_anillos(ctx, cam, pp["rings"], pp["bbox"])
-    ctx.set_source_rgba(1, 1, 1, 0.28)
-    ctx.set_line_width(1.4)
-    ctx.stroke()
+    if vineta:  # soft vignette top and bottom so titles and captions read well
+        g = cairo.LinearGradient(0, 0, 0, H)
+        g.add_color_stop_rgba(0, 0, 0, 0, 0.45)
+        g.add_color_stop_rgba(0.3, 0, 0, 0, 0.0)
+        g.add_color_stop_rgba(0.62, 0, 0, 0, 0.0)
+        g.add_color_stop_rgba(1, 0, 0, 0, 0.5)
+        ctx.set_source(g)
+        ctx.paint()
+    if bordes:
+        ctx.new_path()
+        for pp in B.paises_para(cam).values():
+            B.ruta_anillos(ctx, cam, pp["rings"], pp["bbox"])
+        ctx.set_source_rgba(1, 1, 1, 0.28)
+        ctx.set_line_width(1.4)
+        ctx.stroke()
 
 
 # ------------------------------------------------------------------ WorldJike-style annotations
@@ -930,6 +940,9 @@ def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1
         B.fondo(ctx, cam)
         B.mundo(ctx, cam)
     for key, c in colores.items():
+        if relleno == "rayado" and c not in ("grey",):  # translucent color + diagonal hatching + white glow edge
+            rayado(ctx, cam, key, col(c), 0.35 + 0.65 * a_esc)
+            continue
         if relleno == "solido" and c not in ("grey",):  # WorldJike / Que Tiene look: flat color, terrain still visible
             relleno_solido(ctx, cam, key, col(c), 0.35 + 0.65 * a_esc)
             continue
@@ -942,6 +955,9 @@ def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1
             continue
         rellenar(ctx, cam, key, col(c, (0.35 if sat else 0.6) * a_esc + 0.15))
     for key in prota:
+        if relleno == "rayado":
+            rayado(ctx, cam, key, B.CHILE, 1.0)
+            continue
         if sat:
             sombra_region(ctx, cam, region(key, cam))
         if not (banderas and rellenar_bandera(ctx, cam, key, 1.0, (1, 1, 1, 0.9))):
@@ -954,7 +970,8 @@ def mapa_base(ctx, cam, prota, colores, a_esc, relieve=True, lagos=(), a_lagos=1
         ctx.set_source_rgba(*col(lg.get("c", "blue"))[:3], 0.85 * a_lagos)
         ctx.fill()
     for key in prota:
-        brillo(ctx, cam, key, 0.6 + 0.4 * a_esc, B.GOLD if sat else B.CHILE)
+        if relleno != "rayado":
+            brillo(ctx, cam, key, 0.6 + 0.4 * a_esc, B.GOLD if sat else B.CHILE)
 
 
 def dibujar(ctx, t, escenas, total):
@@ -974,6 +991,10 @@ def dibujar(ctx, t, escenas, total):
               e.get("estilo", "vector"), e.get("relleno", "suave"))
     if e.get("foco"):
         foco(ctx, cam, e["foco"], 1.0)
+    if e.get("tablero"):
+        tablero(ctx, e["tablero"], ta, t, ya or aparece(0.0, 0.35))
+    if e.get("paneles"):
+        paneles(ctx, e, ta)
     for ar in e.get("arcos", []):
         p = aparece(ar.get("d", 0.5), 1.2)
         if p > 0:
@@ -1229,6 +1250,13 @@ def armar(v):
         sonidos = [(sl.get("d", 1.0), sfx_impacto()) for sl in e_.get("sellos", [])]
         sonidos += [(c.get("d", 1.0), sfx_corte()) for c in e_.get("cambios", [])]
         sonidos += [(m.get("d", 0.5), B.P.whoosh(rng) * 0.8) for m in e_.get("moviles", [])]
+        sonidos += [(r.get("d", 0.4), B.P.pop() * 1.4) for r in e_.get("rotulos", [])]
+        sonidos += [(p.get("d", 0.25 + 0.5 * k), sfx_corte()) for k, p in enumerate(e_.get("paneles", []))]
+        sonidos += [(p.get("d", 0.3 + 0.4 * k), B.P.pop() * 1.4)
+                    for k, p in enumerate(e_.get("tablero", {}).get("piezas", []))]
+        for pb in e_.get("poblar", []):
+            d0, dd = pb.get("d", 0.6), pb.get("dur", 2.0)
+            sonidos += [(d0 + dd * k / 8, B.P.pop() * 0.7) for k in range(8)]
         for c in e_.get("contadores", []):
             d0, dd = c.get("d", 0.8), c.get("dur", 1.6)
             sonidos += [(d0 + dd * (1 - (1 - k / 12) ** (1 / 3)), sfx_tic()) for k in range(12)]
@@ -1600,12 +1628,18 @@ def extras(ctx, cam, e, t, aparece):
     for c in e.get("cambios", []):  # a region changes color mid-scene (a split, a handover)
         a = aparece(c.get("d", 1.0), 0.25)
         if a > 0:
-            if e.get("relleno") == "solido":
+            if e.get("relleno") == "rayado":
+                rayado(ctx, cam, c.get("key", c.get("a3")), col(c["c"]), a)
+            elif e.get("relleno") == "solido":
                 relleno_solido(ctx, cam, c.get("key", c.get("a3")), col(c["c"]), a)
             else:
                 k = c.get("key", c.get("a3"))
                 rellenar(ctx, cam, k, col(c["c"], 0.85 * a), (1, 1, 1, 0.8 * a))
                 brillo(ctx, cam, k, a, col(c["c"]))
+    for pb in e.get("poblar", []):
+        p = aparece(pb.get("d", 0.6), pb.get("dur", 2.0))
+        if p > 0:
+            poblar(ctx, cam, pb, p, t)
     for ln in e.get("neones", []):
         p = aparece(ln.get("d", 0.5), ln.get("dur", 1.2))
         if p > 0:
@@ -1639,3 +1673,366 @@ def extras(ctx, cam, e, t, aparece):
         if a > 0:
             x, y = cam.xy(*sl["ll"]) if "ll" in sl else sl["xy"]
             sello(ctx, x, y, sl["t"], a, sl.get("ang", -8), sl.get("size", 96), col(sl.get("c", "red")))
+    for r in e.get("rotulos", []):
+        a = aparece(r.get("d", 0.4), 0.45)
+        if a > 0:
+            x, y = cam.xy(*r["ll"]) if "ll" in r else r["xy"]
+            rotulo(ctx, x, y, r, a)
+
+
+# ------------------------------------------------------------------ infographic kit (studied on GeoGlobeTales, 11/12/2026)
+# rayado: translucent fill + diagonal hatching + glowing white edge (relleno="rayado"); rotulos: big 3D region name
+# placed ON the region; paneles: split screen with slanted white cuts; tablero: blueprint board with real-scale
+# cut-out shapes; poblar: icons that fill a region one by one.
+FUENTE_3D = "Inter Display ExtraBold"
+AMARILLO = B.hx("#FFE23D")
+
+
+def rayado(ctx, cam, key, color, a, paso=17, ang=62):
+    rings = region(key, cam)
+    if not rings or a <= 0:
+        return
+    sombra_region(ctx, cam, rings, 0.55 * a)
+    ctx.save()
+    ctx.new_path()
+    B.ruta_anillos(ctx, cam, rings)
+    ctx.clip_preserve()
+    ctx.set_operator(cairo.OPERATOR_HSL_COLOR)  # tint the terrain but keep its texture
+    ctx.set_source_rgba(*color[:3], 0.85 * a)
+    ctx.fill_preserve()
+    ctx.set_operator(cairo.OPERATOR_OVER)
+    ctx.set_source_rgba(*color[:3], 0.32 * a)
+    ctx.fill()
+    x0, y0, x1, y1 = ctx.clip_extents()
+    dx = (y1 - y0) / math.tan(math.radians(ang))
+    px = paso / math.sin(math.radians(ang))
+    fase = cam.xy(*rings[0][0])[0] % px  # the hatching travels with the map, it does not swim
+    x = x0 - dx - px + fase
+    ctx.new_path()
+    while x < x1 + px:
+        ctx.move_to(x, y1)
+        ctx.line_to(x + dx, y0)
+        x += px
+    ctx.set_source_rgba(*[c * 0.5 for c in color[:3]], 0.5 * a)
+    ctx.set_line_width(2.6)
+    ctx.stroke()
+    ctx.restore()
+    for w, k in ((14, 0.12), (7, 0.25), (3, 0.95)):
+        ctx.new_path()
+        B.ruta_anillos(ctx, cam, rings)
+        ctx.set_source_rgba(1, 1, 1, k * a)
+        ctx.set_line_width(w)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke()
+
+
+def _ruta_texto(ctx, txt, tam, fuente=FUENTE_3D, ancho_max=None):
+    """Centered text path at (0, 0); returns the font size used (shrunk to fit ancho_max)."""
+    ctx.select_font_face(fuente)
+    ctx.set_font_size(tam)
+    ext = ctx.text_extents(txt)
+    if ancho_max and ext.width > ancho_max:
+        tam *= ancho_max / ext.width
+        ctx.set_font_size(tam)
+        ext = ctx.text_extents(txt)
+    ctx.new_path()
+    ctx.move_to(-ext.width / 2 - ext.x_bearing, -ext.height / 2 - ext.y_bearing)
+    ctx.text_path(txt)
+    return tam
+
+
+def texto3d(ctx, txt, x, y, a, tam=150, color=None, ancho_max=None, prof=None, fuente=FUENTE_3D):
+    """Thick extruded word with a soft shadow, like a sticker on the map."""
+    color = color or B.WHITE
+    ctx.save()
+    ctx.translate(x, y)
+    tam = _ruta_texto(ctx, txt, tam, fuente, ancho_max)
+    ruta = ctx.copy_path()
+    prof = prof or max(4, int(tam * 0.07))
+    for k, al in ((prof * 2.6, 0.16), (prof * 1.8, 0.2)):  # soft shadow
+        ctx.save()
+        ctx.translate(k * 0.45, k)
+        ctx.new_path()
+        ctx.append_path(ruta)
+        ctx.set_source_rgba(0, 0, 0, al * a)
+        ctx.set_line_width(prof * 1.6)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke_preserve()
+        ctx.fill()
+        ctx.restore()
+    oscuro = [c * 0.55 for c in color[:3]]
+    for k in range(prof, 0, -1):  # extrusion
+        ctx.save()
+        ctx.translate(k * 0.35, k * 0.85)
+        ctx.new_path()
+        ctx.append_path(ruta)
+        ctx.set_source_rgba(*oscuro, a)
+        ctx.fill()
+        ctx.restore()
+    ctx.new_path()
+    ctx.append_path(ruta)
+    g = cairo.LinearGradient(0, -tam * 0.45, 0, tam * 0.4)
+    g.add_color_stop_rgba(0, *[min(1, c * 1.05 + 0.05) for c in color[:3]], a)
+    g.add_color_stop_rgba(1, *[c * 0.84 for c in color[:3]], a)
+    ctx.set_source(g)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(*oscuro, 0.6 * a)
+    ctx.set_line_width(1.5)
+    ctx.stroke()
+    ctx.restore()
+
+
+def rotulo(ctx, x, y, r, a):
+    """Big 3D region name sitting ON the region, popping in; optional giant glyph behind it (signo='?')."""
+    pop = 1 + 0.35 * (1 - B.ease_back(min(a * 1.25, 1)))
+    x = min(max(x, L["x0"] + 60), L["x1"] - 60)
+    y = min(max(y, L["y0"] - 180), L["y1"] - (110 if r.get("t2") else 10))  # above the captions
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(pop, pop)
+    al = min(a * 1.8, 1)
+    if r.get("signo"):
+        texto3d(ctx, r["signo"], 0, 0, 0.92 * al, r.get("size", 140) * 2.6, col(r.get("sc", "gold")), prof=8)
+    texto3d(ctx, r["t"], 0, 0, al, r.get("size", 140), col(r.get("c", "white")), r.get("ancho", L["titulo_max"]))
+    if r.get("t2"):
+        texto3d(ctx, r["t2"], 0, r.get("size", 140) * 0.85, al, r.get("size", 140) * 0.45, AMARILLO,
+                r.get("ancho", L["titulo_max"]))
+    ctx.restore()
+
+
+# --- poblar: icons scattered inside a region (best-candidate sampling, so they spread evenly)
+_puntos_region = {}
+
+
+def puntos_dentro(key, n, semilla=7):
+    ck = (key, n, semilla)
+    if ck not in _puntos_region:
+        from shapely.geometry import Point, Polygon
+        from shapely.ops import unary_union
+        from shapely.prepared import prep
+        polys = [Polygon(r).buffer(0) for r in region(key) if len(r) >= 4]
+        geom = unary_union([p for p in polys if p.area > 0.02 * max(q.area for q in polys)])
+        pg = prep(geom)
+        x0, y0, x1, y1 = geom.bounds
+        k = math.cos(math.radians((y0 + y1) / 2))
+        rng = np.random.default_rng(semilla)
+
+        def candidato():
+            while True:
+                p = (rng.uniform(x0, x1), rng.uniform(y0, y1))
+                if pg.contains(Point(p)):
+                    return p
+        pts = [candidato()]
+        while len(pts) < n:
+            arr = np.array(pts)
+            mejor, dmax = None, -1
+            for _ in range(25):
+                c = candidato()
+                d = np.min(((arr[:, 0] - c[0]) * k) ** 2 + (arr[:, 1] - c[1]) ** 2)
+                if d > dmax:
+                    mejor, dmax = c, d
+            pts.append(mejor)
+        _puntos_region[ck] = pts
+    return _puntos_region[ck]
+
+
+def poblar(ctx, cam, pb, p, t):
+    pts = puntos_dentro(pb["key"], pb.get("n", 40), pb.get("semilla", 7))
+    r = pb.get("r", 42)
+    sup = icono(pb.get("e", "🧍"), int(r * 2), blanco=pb.get("blanco", True))
+    if sup is None:
+        return
+    s = sup.get_width()
+    orden = sorted(range(len(pts)), key=lambda i: pts[i][0]) if pb.get("barrido") else range(len(pts))
+    for j, i in enumerate(orden):
+        ai = min(max(p * (len(pts) + 4) - j, 0) / 4, 1)
+        if ai <= 0:
+            continue
+        x, y = cam.xy(*pts[i])
+        esc = B.ease_back(ai)
+        ctx.save()
+        ctx.translate(x, y - r * 0.6 * esc)
+        ctx.scale(esc, esc)
+        ctx.set_source_rgba(0, 0, 0, 0.45 * ai)
+        ctx.mask_surface(sup, -s / 2 + 4, -s / 2 + 7)
+        ctx.set_source_surface(sup, -s / 2, -s / 2)
+        ctx.paint_with_alpha(min(ai * 2, 1))
+        ctx.restore()
+
+
+# --- paneles: split screen with slanted white cuts (2 or 3 views side by side, for comparisons)
+def _paneles_layout(n):
+    from shapely.geometry import LineString, box
+    from shapely.ops import split
+    caja = box(0, 0, W, H)
+    if n == 2:
+        cortes = [((W * 0.62, -10), (W * 0.40, H + 10))] if B.FORMATO != "horizontal" else \
+                 [((W * 0.56, -10), (W * 0.44, H + 10))]
+    elif n == 3 and B.FORMATO != "horizontal":
+        cortes = [((-10, H * 0.53), (W + 10, H * 0.44)), ((W * 0.58, -10), (W * 0.42, H * 0.6))]
+    else:
+        cortes = [((W * (k + 1) / n + 70, -10), (W * (k + 1) / n - 70, H + 10)) for k in range(n - 1)]
+    piezas = [caja]
+    for c in cortes:
+        nuevas = []
+        for pz in piezas:
+            nuevas += list(split(pz, LineString(c)).geoms)
+        piezas = nuevas
+    # reading order: top to bottom, then left to right
+    piezas.sort(key=lambda g: (round(g.centroid.y / (H * 0.3)), g.centroid.x))
+    segs = []
+    for c in cortes:
+        sg = LineString(c).intersection(caja)
+        if n == 3 and B.FORMATO != "horizontal" and c is cortes[1]:  # the vertical cut stops at the slanted one
+            sg = LineString(c).intersection(piezas[0].union(piezas[1]).buffer(-0.5).buffer(1))
+        segs.append(list(sg.coords))
+    return piezas, segs
+
+
+_cache_panel = {}
+
+
+def paneles(ctx, e, ta):
+    ps = e["paneles"]
+    piezas, segs = _paneles_layout(len(ps))
+    for k, (p, pz) in enumerate(zip(ps, piezas)):
+        a = B.suave((ta - p.get("d", 0.25 + 0.5 * k)) / 0.35)
+        if a <= 0:
+            continue
+        cx, cy = pz.centroid.x, min(pz.centroid.y, L["y1"] - 60)  # the panel's center stays above the captions
+        ck = (id(p), e.get("ini"))
+        if ck not in _cache_panel:  # the panel's map does not move: draw it once
+            sup = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+            c2 = cairo.Context(sup)
+            c2.translate(cx - W / 2, cy - H * B.CY)
+            cam = B.Camara(*p["cam"])
+            mapa_base(c2, cam, p.get("prota", []), p.get("colores", {}), 1.0, False,
+                      estilo=p.get("estilo", e.get("estilo", "vector")), relleno=p.get("relleno", "rayado"))
+            _cache_panel[ck] = sup
+        ctx.save()
+        ctx.new_path()
+        xs, ys = pz.exterior.coords.xy
+        for j, (x, y) in enumerate(zip(xs, ys)):
+            (ctx.move_to if j == 0 else ctx.line_to)(x, y)
+        ctx.close_path()
+        ctx.clip()
+        desliza = (1 - a) * 120 * (1 if cx > W / 2 else -1)
+        ctx.set_source_surface(_cache_panel[ck], desliza, 0)
+        ctx.paint_with_alpha(a)
+        if p.get("t"):
+            cam = B.Camara(*p["cam"])
+            x, y = cam.xy(*p.get("ll", p["cam"][:2]))
+            rot = dict(p, size=p.get("size", 100), ancho=p.get("ancho", 0.8 * (pz.bounds[2] - pz.bounds[0])))
+            rotulo(ctx, x + cx - W / 2 + desliza, y + cy - H * B.CY, rot,
+                   B.suave((ta - p.get("d", 0.25 + 0.5 * k) - 0.2) / 0.35))
+        ctx.restore()
+    p1 = B.suave((ta - ps[1].get("d", 0.75) + 0.1) / 0.4) if len(ps) > 1 else 0
+    for (x0, y0), (x1, y1) in [(s[0], s[-1]) for s in segs]:
+        if p1 <= 0:
+            continue
+        xe, ye = x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1
+        for w, c, al in ((14, (0, 0, 0), 0.35), (7, (1, 1, 1), 1.0)):
+            ctx.new_path()
+            ctx.move_to(x0, y0)
+            ctx.line_to(xe, ye)
+            ctx.set_source_rgba(*c, al)
+            ctx.set_line_width(w)
+            ctx.stroke()
+
+
+# --- tablero: blueprint board with cut-out shapes at the SAME real scale (honest size comparisons)
+_cache_pieza = {}
+
+
+def _pieza(key, ancho_km, centro=None):
+    """A region cut out of the satellite map (or flat color), at a common km scale. Returns (surface, x0, y0)."""
+    ck = (key, ancho_km, centro)
+    if ck not in _cache_pieza:
+        rings = region(key)
+        todo = np.vstack(rings)
+        lon = centro[0] if centro else (todo[:, 0].min() + todo[:, 0].max()) / 2
+        lat = centro[1] if centro else (todo[:, 1].min() + todo[:, 1].max()) / 2
+        cam = B.Camara(lon, lat, ancho_km)
+        xs, ys = cam.xy_arr(todo)
+        x0, y0, x1, y1 = int(xs.min()) - 4, int(ys.min()) - 4, int(xs.max()) + 5, int(ys.max()) + 5
+        w, h = max(x1 - x0, 2), max(y1 - y0, 2)
+        sup = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c2 = cairo.Context(sup)
+        c2.translate(-x0, -y0)
+        c2.new_path()
+        B.ruta_anillos(c2, cam, rings)
+        c2.clip()
+        if satelite() is not None:
+            capa_satelite(c2, cam, 0.95, vineta=False, bordes=False, caja=(x0, y0, w, h))
+        else:
+            c2.set_source_rgba(*B.LAND[:3], 1)
+            c2.paint()
+        c2.reset_clip()
+        c2.new_path()
+        B.ruta_anillos(c2, cam, rings)
+        c2.set_source_rgba(1, 1, 1, 0.55)
+        c2.set_line_width(1.6)
+        c2.stroke()
+        _cache_pieza[ck] = (sup, (lon, lat), (x0 - W / 2, y0 - H * B.CY))
+    return _cache_pieza[ck]
+
+
+def fondo_tablero(ctx, a=1.0):
+    g = cairo.RadialGradient(W / 2, H * 0.45, 50, W / 2, H * 0.45, max(W, H) * 0.75)
+    g.add_color_stop_rgba(0, 0.13, 0.50, 0.93, a)
+    g.add_color_stop_rgba(1, 0.04, 0.20, 0.50, a)
+    ctx.set_source(g)
+    ctx.paint()
+    for paso, al, w in ((60, 0.13, 1.2), (240, 0.26, 2)):
+        ctx.new_path()
+        for x in range(0, W + 1, paso):
+            ctx.move_to(x, 0)
+            ctx.line_to(x, H)
+        for y in range(0, H + 1, paso):
+            ctx.move_to(0, y)
+            ctx.line_to(W, y)
+        ctx.set_source_rgba(0.8, 0.92, 1, al * a)
+        ctx.set_line_width(w)
+        ctx.stroke()
+
+
+def tablero(ctx, tb, ta, t, a_fondo):
+    fondo_tablero(ctx, a_fondo)
+    for k, pz in enumerate(tb["piezas"]):
+        a = B.suave((ta - pz.get("d", 0.3 + 0.4 * k)) / 0.4)
+        if a <= 0:
+            continue
+        sup, _, (ox, oy) = _pieza(pz["key"], tb.get("ancho_km", 9000), pz.get("centro"))
+        x, y = pz["xy"]
+        esc = pz.get("esc", 1.0) * B.ease_back(a)
+        bob = 5 * math.sin(t * 1.8 + k)
+        w, h = sup.get_width(), sup.get_height()
+        ctx.save()
+        ctx.translate(x, y + bob)
+        ctx.scale(esc, esc)
+        ctx.translate(ox, oy)
+        for d_, al in ((26, 0.18), (16, 0.22), (9, 0.3)):  # shadow: the shape floats over the board
+            ctx.set_source_rgba(0, 0.05, 0.15, al * a)
+            ctx.mask_surface(sup, d_ * 0.5, d_)
+        ctx.set_source_surface(sup, 0, 0)
+        ctx.paint_with_alpha(min(a * 2, 1))
+        ctx.restore()
+        if pz.get("t"):
+            al = B.suave((ta - pz.get("d", 0.3 + 0.4 * k) - 0.15) / 0.3)
+            tx, ty = pz.get("txy", (x + (ox - 30) * pz.get("esc", 1.0), y))
+            num = f"{pz['n']}. " if pz.get("n") else ""
+            ctx.save()
+            ctx.translate(tx, ty)
+            ctx.select_font_face(FUENTE_3D)
+            tam = pz.get("size", 70)
+            ctx.set_font_size(tam)
+            ancho = ctx.text_extents(num + pz["t"]).width
+            ctx.translate(-ancho / 2 if pz.get("centrar") else -ancho, 0)
+            if num:
+                texto3d(ctx, num, ctx.text_extents(num).width / 2, 0, al, tam, B.WHITE, prof=4)
+            texto3d(ctx, pz["t"], ancho - ctx.text_extents(pz["t"]).width / 2 - (0 if num else 0), 0, al, tam,
+                    AMARILLO, prof=5)
+            if pz.get("t2"):
+                B.texto(ctx, pz["t2"], ancho / 2 + (ctx.text_extents(num).width / 2 if num else 0), tam * 0.85,
+                        tam * 0.62, B.WHITE, borde=7, alpha=al)
+            ctx.restore()

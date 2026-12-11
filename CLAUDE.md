@@ -46,6 +46,10 @@ corre solo al arrancar y permite naciscdn.org (relieve). En el entorno "Default"
 - **Apertura (vidIQ, 11/12/2026):** primera escena `pantalla` con la rareza en una línea, sin nombre de país ni
   "hoy vamos a ver", sobre el mapa oscuro con solo el protagonista iluminado (`foco`, también en la portada).
   Después entra el mapa a color. Ejemplos: `semana5.py`, `semana3.py`, Lesotho en `semana1.py`.
+- **Kit infográfico (GeoGlobeTales, 11/12):** `relleno="rayado"`, `rotulos` (nombre 3D sobre la región), `paneles`
+  (pantalla partida), `tablero` (recortes a escala real) y `poblar`. Ver `demo_kit.py`. Temas "diferencia entre X e Y".
+- **Mapa satelital nítido:** en el entorno "Default" solo hay la textura de 4096 px (borrosa en acercamientos). En el
+  entorno "claude", `instalar.sh` baja Natural Earth NE1_HR (21600 px) y el motor lo usa solo: renderizar ahí.
 - **Antes de renderizar, `python revisar.py semanaN.py`** (identidad propia de cada video para la monetización,
   variedad visual, relleno de IA y pronunciación). Cada video lleva `formato=`; rotar formatos.
 - **Antimeridiano:** la cámara no da la vuelta en 180°. Para Alaska/Bering, copiar los anillos rusos 360° al oeste

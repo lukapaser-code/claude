@@ -106,6 +106,15 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
   banderas que flamean con sombra tipo sticker (automático en `estilo="satelite"`), países secundarios con color
   fuerte y brillo, marcas con punto + línea + nombre y recuadro punteado opcional (`marcas`), retratos en círculo
   con aro blanco o silueta misteriosa (`retratos`, `silueta=True`). Crédito: "Icons: Twemoji (CC BY 4.0)."
+- **Kit infográfico (11/12, capturas de GeoGlobeTales "The Difference Between Asia's Regions", 85 mil likes y
+  3 mil comentarios):** relleno translúcido con rayas diagonales y borde blanco que brilla (`relleno="rayado"`), el
+  nombre de la región gigante en 3D encima de la región en vez de un título fijo arriba (`rotulos`, con `signo="?"`
+  para una pregunta), pantalla partida con cortes blancos en diagonal para comparar 2 o 3 cosas (`paneles`), tablero
+  azul tipo plano con figuras recortadas del satélite a la misma escala real (`tablero`: tamaños reales y rankings)
+  y muñequitos que llenan una región para mostrar población (`poblar`). Ejemplo en `demo_kit.py`.
+  Lo que hace que ese video explote: tema de "diferencia entre X e Y" (se busca mucho y genera discusión en los
+  comentarios: "¡Afganistán es Asia Central!"), cada región con su color y su nombre gigante, y un dato con número
+  por escena. Tomamos las técnicas, no el video: tema, guion y animaciones propios.
 - **Fotos (desde el 07/12):** 1–2 por Short en el momento clave, como tarjeta polaroid (`fotos`) o retrato en el
   mapa (`retratos`). Solo de Wikimedia Commons con licencia libre, vía `python fotos.py`; créditos en la
   descripción con `motor.creditos(video)`. Nunca capturas de Google Maps/Earth, Getty ni de otros videos.

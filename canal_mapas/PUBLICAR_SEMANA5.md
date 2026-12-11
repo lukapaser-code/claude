@@ -15,7 +15,9 @@ Formato: **pregunta**. Rota después de la lista (no_coast) y la historia (lost_
 Es el formato de título que más rinde en el nicho: la forma del país como parte del cuerpo. "Why Does the Netherlands
 Have a Tail?" de Map Secrets tiene 414 mil vistas. El guion, los mapas y el ángulo son nuestros: Luxemburgo pagó la cola.
 
-- La pregunta llega en 1,5 s y la respuesta sorpresa ("Luxembourg lost half of its land") en 4 s.
+- **Apertura nueva (11/12):** "This country has a tail." en letras grandes, sin nombre de país, sobre el mapa oscuro
+  con solo Holanda y la cola encendidas. A los 2 s entra el mapa a color con el "Why?" y la respuesta sorpresa
+  ("Luxembourg lost half its land").
 - Algo nuevo en pantalla cada 2–3 s: cola iluminada en neón, sellos, países que cambian de color, la línea de 1839,
   fortalezas, alguien que cruza caminando la parte más angosta y la cola que pasa a verde (Confederación Germánica).
 - Cierra sobre la cola iluminada y vuelve al plano del principio para que haga loop.

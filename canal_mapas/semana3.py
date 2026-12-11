@@ -15,6 +15,8 @@ COD_COSTA = (11.9, -6.1, 12.34, -5.7)
 NEUM = (17.59, 42.93)
 PUENTE = [(17.546, 42.943), (17.524, 42.921)]  # Peljesac Bridge, Komarna -> Brijesta
 
+APERTURA = (18.0, 44.58, 480)  # Bosnia under the opening line, clear of the side buttons
+
 costas = dict(
     id="no_coast",
     formato="lista",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
@@ -22,14 +24,19 @@ costas = dict(
     estilo="satelite",
     relleno="solido",
     banderas=False,
-    portada=dict(l1="ALMOST", l2="NO SEA", cam=(17.7, 43.55, 520), colores={"BIH": "green", "HRV": "red"},
-                 costas=[dict(a3="BIH", c="gold", w=14)], textos=[dict(t="20 km", t2="12 mi", ll=(17.25, 42.75), size=80)]),
+    portada=dict(l1="ONE COUNTRY", l2="20 KM OF SEA", cam=APERTURA, colores={"BIH": "green"}, foco=["BIH"],
+                 costas=[dict(a3="BIH", c="gold", w=14)]),
     escenas=[
+        # opening (vidIQ, 11/12): the oddity in one line, no country name, on a dark map with only the shape lit
+        dict(pantalla=dict(l1="ONE COUNTRY", l2="20 KM OF SEA"), cam=APERTURA, cam_fin=(18.0, 44.5, 450),
+             colores={"BIH": "green"}, foco=["BIH"],
+             costas=[dict(a3="BIH", c="gold", d=0.0, dur=0.01, w=14)],
+             voz="One country, twenty kilometers of sea."),
         dict(titulo="ALMOST NO SEA", cam=(17.7, 43.55, 520), cam_fin=(17.6, 42.98, 75), estilo="vector",
              colores={"BIH": "green", "HRV": "red"},
              costas=[dict(a3="BIH", c="gold", d=0.2, w=12)],
              textos=[dict(t="20 km", t2="12 mi", ll=(17.5, 42.87), ang=-8, d=2.4)],
-             voz="Five countries that barely touch the sea. Number one has just twenty kilometers."),
+             voz="Five countries barely touch the sea."),
         dict(titulo="#5 IRAQ", cam=(44.3, 33.0, 1500), cam_fin=(47.6, 30.3, 520),
              colores={"IRQ": "green", "KWT": "red", "IRN": "grey", "SAU": "grey"},
              mastiles=[dict(a3="IRQ", ll=(47.0, 30.9), d=0.3)],

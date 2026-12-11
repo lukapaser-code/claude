@@ -116,7 +116,10 @@ Map data: Natural Earth (public domain). Narration uses an AI voice; research an
 ## 5. Fórmula de cada video
 
 **Short (55–70 s, vertical)**
-1. **0–3 s, gancho:** el dato raro + "Why?". Nunca empezar con "Hi" ni con el nombre del canal.
+1. **0–2 s, apertura (vidIQ, 11/12/2026):** la rareza en UNA línea, sin nombre de país y sin "hoy vamos a ver"
+   ("This country has a tail.", "A whole country, trapped inside another."). Se ve en letras grandes sobre el mapa
+   oscuro con solo la forma protagonista iluminada (`pantalla` + `foco`, igual que la portada). Después entra el
+   mapa a todo color y llega el "Why?". Nunca empezar con "Hi" ni con el nombre del canal.
 2. **3–10 s:** una comparación que haga *ver* la escala (por ejemplo, Chile sobre Europa).
 3. **10–50 s:** 2–3 causas, cada una con su animación (geografía → tratado → guerra).
 4. **50–60 s:** remate de una frase que responde la pregunta del gancho.

@@ -9,6 +9,8 @@ Apenas se publique, comentá la pregunta desde el canal y fijala (⋮ → Fijar)
 | Próximo día hábil | `salida/no_coast.mp4` | Strange Borders + Quick Map Facts |
 
 Novedades de este Short:
+- **Apertura nueva (11/12):** "One country, twenty kilometers of sea." en letras grandes, sin nombre de país, sobre el
+  mapa oscuro con solo Bosnia y su costa encendidas. Después entra el mapa a color con la lista.
 - Estilo de los canales que andan bien (colores planos fuertes, bordes blancos, costa en neón, km y millas, bandera en mástil).
 - **No termina con "Follow for more"**. En el de Kaliningrado, ese cierre perdía el ~25 % del público en los últimos 4 segundos.
 - La cámara se mueve en todas las escenas, así que no queda ningún tramo quieto.

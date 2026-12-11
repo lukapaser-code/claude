@@ -38,6 +38,9 @@ Video key subs="karaoke" (default): one line, big italic white captions, the wor
 Video key banderas=True: protagonist and secondary countries are filled with their flag
 (except colors "grey" / "red", which carry meaning). Flags: lipis/flag-icons (MIT), data/banderas/.
   cta=True                                 subscribe button
+  pantalla=dict(l1, l2)                    opening line: the oddity in big type, like the cover (no captions, no title);
+                                           use as the first scene, with no country name and no "today we'll see"
+  foco=[region keys]                       contrast: everything but these regions goes dark (also on the cover)
 Region key: "ISO3" or "ISO3@lon0,lat0,lon1,lat1" (only rings inside that box).
 Map detail: 50m data for wide shots, 10m when the camera is narrower than B.DETALLE_KM (3000 km),
 so tiny places (Ceuta, Vatican, Gambia's coast) are real shapes in close-ups.
@@ -965,9 +968,12 @@ def dibujar(ctx, t, escenas, total):
         cam = B.interp_cam(e["cam"], e["cam_fin"], 0.5 * f + 0.5 * f * f * (3 - 2 * f) if f < 1 else 1)
     aparece = lambda d, dur=0.45: B.suave((ta - d) / dur)  # noqa: E731
 
-    mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), aparece(0.1, 0.5),
-              e.get("relieve", True), e.get("lagos", []), aparece(0.3, 0.8), e.get("banderas", False),
+    ya = 1.0 if i == 0 and e.get("pantalla") else None  # the opening continues the cover: no fade-in
+    mapa_base(ctx, cam, e.get("prota", []), e.get("colores", {}), ya or aparece(0.1, 0.5),
+              e.get("relieve", True), e.get("lagos", []), ya or aparece(0.3, 0.8), e.get("banderas", False),
               e.get("estilo", "vector"), e.get("relleno", "suave"))
+    if e.get("foco"):
+        foco(ctx, cam, e["foco"], 1.0)
     for ar in e.get("arcos", []):
         p = aparece(ar.get("d", 0.5), 1.2)
         if p > 0:
@@ -1083,7 +1089,12 @@ def dibujar(ctx, t, escenas, total):
             globo(ctx, *cam.xy(*g["ll"]), g["t"], a, g.get("o", (0, -170)))
 
     fin = 1 - B.suave((ta - e["dur"] + 0.2) / 0.3) if i + 1 < len(escenas) else 1
-    titulo(ctx, e["titulo"], B.suave(ta / 0.35) * fin, ta, col(e.get("tc", "white")))
+    if e.get("pantalla"):  # opening line: the oddity in big type (same block as the cover, so the cut is seamless)
+        pa = e["pantalla"]
+        pop = 1.0 if i == 0 else 1 + 0.12 * (1 - B.ease_back(min(ta / 0.3, 1)))
+        bloque_texto(ctx, pa["l1"], pa["l2"], fin, pop)
+    if e.get("titulo"):
+        titulo(ctx, e.get("titulo", ""), B.suave(ta / 0.35) * fin, ta, col(e.get("tc", "white")))
     if e.get("cta"):
         a = aparece(0.3, 0.4)
         ctx.new_path()
@@ -1099,11 +1110,44 @@ def dibujar(ctx, t, escenas, total):
     ctx.fill()
 
 
+def foco(ctx, cam, keys, a, k=0.66):
+    """Contrast like the niche's outliers: everything but the protagonist goes dark, so its shape pops on a phone."""
+    if a <= 0:
+        return
+    ctx.new_path()
+    ctx.rectangle(0, 0, W, H)
+    for key in keys:
+        B.ruta_anillos(ctx, cam, region(key, cam))
+    ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+    ctx.set_source_rgba(0.01, 0.02, 0.04, k * a)
+    ctx.fill()
+    ctx.set_fill_rule(cairo.FILL_RULE_WINDING)
+
+
+def bloque_texto(ctx, l1, l2, a=1.0, pop=1.0):
+    """The cover's two big lines on a dark band (also used by the 'pantalla' opening scene, so the cut is seamless)."""
+    ctx.save()
+    ctx.translate(W / 2, sum(L["port_y"]) / 2)
+    ctx.scale(pop, pop)
+    ctx.translate(-W / 2, -sum(L["port_y"]) / 2)
+    ctx.set_source_rgba(0, 0, 0, 0.35 * a)
+    ctx.rectangle(-W, L["port_rect"][0], 3 * W, L["port_rect"][1])
+    ctx.fill()
+    for txt, y, tam, c in ((l1, L["port_y"][0], 130, B.WHITE), (l2, L["port_y"][1], 170, B.CHILE)):
+        ctx.select_font_face(B.FONT_TITLE)
+        ctx.set_font_size(tam)
+        tam = tam * min(1.0, L["port_max"] / max(ctx.text_extents(txt).width, 1))
+        B.texto(ctx, txt, W / 2, y, tam, c, borde=16, alpha=a)
+    ctx.restore()
+
+
 def portada(ctx, v):
     p = v["portada"]
     cam = B.Camara(*p["cam"])
     mapa_base(ctx, cam, p.get("prota", []), p.get("colores", {}), 1.0, p.get("relieve", True), p.get("lagos", []),
               banderas=v.get("banderas", False), estilo=v.get("estilo", "vector"), relleno=v.get("relleno", "suave"))
+    if p.get("foco"):
+        foco(ctx, cam, p["foco"], 1.0)
     extras(ctx, cam, p, 3.0, lambda d, dur=0.45: 1.0)
     for c in p.get("caras", []):
         cara(ctx, *cam.xy(*c["ll"]), 0, 1, c.get("s", 1.0), c.get("mira", (0, 0)))
@@ -1113,14 +1157,7 @@ def portada(ctx, v):
         medida(ctx, cam, m["a"], m["b"], m["t"], 1.0, 1.0)
     for ln in p.get("lineas", []):
         linea(ctx, cam, ln["pts"], col(ln.get("c", "gold")), 1.0, ln.get("w", 6))
-    ctx.set_source_rgba(0, 0, 0, 0.35)
-    ctx.rectangle(0, L["port_rect"][0], W, L["port_rect"][1])
-    ctx.fill()
-    for txt, y, tam, c in ((p["l1"], L["port_y"][0], 130, B.WHITE), (p["l2"], L["port_y"][1], 170, B.CHILE)):
-        ctx.select_font_face(B.FONT_TITLE)
-        ctx.set_font_size(tam)
-        tam = tam * min(1.0, L["port_max"] / max(ctx.text_extents(txt).width, 1))
-        B.texto(ctx, txt, W / 2, y, tam, c, borde=16)
+    bloque_texto(ctx, p["l1"], p["l2"])
 
 
 # ------------------------------------------------------------------ build
@@ -1214,6 +1251,8 @@ def armar(v):
         escenas.append({"banderas": v.get("banderas", False), "estilo": v.get("estilo", "vector"),
                         "relleno": v.get("relleno", "suave"),
                         **e, "ini": vis_ini, "dur": vis_fin - vis_ini})
+        if e.get("pantalla"):
+            continue
         palabras = e.get("sub", e["voz"]).split(" ")
         grupos = [" ".join(palabras[k:k + 3]) for k in range(0, len(palabras), 3)]
         tot = sum(len(g) + 2 for g in grupos)
@@ -1263,7 +1302,7 @@ def producir(v, procesos=4):
         for s in os.environ["SOLO_FRAMES"].split(","):
             _cuadro(ctx, v, float(s), escenas, subs, total)
             surf.write_to_png(os.path.join(tmp, f"frame_{s}.png"))
-        return v["id"], round(total, 1), [(e["titulo"], round(e["ini"], 1)) for e in escenas]
+        return v["id"], round(total, 1), [(e.get("titulo", ""), round(e["ini"], 1)) for e in escenas]
     n = int(total * FPS)
     cortes = [round(n * k / procesos) for k in range(procesos + 1)]
     trabajos = [(v, escenas, subs, total, cortes[k], cortes[k + 1], os.path.join(tmp, f"tramo_{k}.mp4"))

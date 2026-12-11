@@ -65,6 +65,11 @@ All scene keys are documented at the top of `motor.py`. Useful helpers:
   `moviles=[dict(e="🚢", pts=[ll, ll, ...], d, dur, r=60, espejo=True, girar=False)]` (icon moving along a path with
   a dashed wake, "whoosh"), `cambios=[dict(a3, c, d)]` (a country changes color mid-scene, "corte").
   Put stamps and counters where they do not touch the distance labels or flags (check the frames).
+- **Opening (since 11/12/2026, from vidIQ):** the first scene is `pantalla=dict(l1, l2)`: the oddity in ONE short line,
+  with no country name and no "today we'll see" ("This country has a tail."). Same two lines as the cover, on a dark
+  map where only the protagonist is lit (`foco=[keys]`, also on the `portada`; give `colores` only for the protagonist).
+  Frame the shape under the text block (y 780-1480). Then the next scene brings in the full-color map and the "Why?".
+  Example: `semana5.py`. `revisar.py` checks it.
 - Hook = protagonist + number + "still today" in ≤ 3 s. Hits in the niche end with a question to the viewer
   ("Which one would you visit?") or a line that loops.
 - Photos: 1-2 per Short at the key moment (`fotos` polaroid card, `retratos` round portrait on the map).

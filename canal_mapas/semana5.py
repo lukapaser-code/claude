@@ -64,6 +64,8 @@ MAAS = M.rio("Maas")
 REINO = {"NLD": "signal", "BEL": "signal", "LUX": "signal", "DEU": "grey", "FRA": "grey"}
 HOY = {"NLD": "signal", "BEL": "violet", "LUX": "blue", "DEU": "grey", "FRA": "grey"}
 
+APERTURA = (5.4, 52.68, 450)  # the whole country below the opening line, tail ending above the bottom UI
+
 cola = dict(
     id="dutch_tail",
     formato="pregunta",  # pregunta | historia | patron | comparacion | lista (see revisar.py)
@@ -71,15 +73,20 @@ cola = dict(
     estilo="satelite",
     relleno="solido",
     banderas=False,
-    portada=dict(l1="WHY THE", l2="TAIL?", cam=(5.6, 51.6, 420), colores=dict(HOY),
+    portada=dict(l1="THIS COUNTRY", l2="HAS A TAIL", cam=APERTURA, colores={"NLD": "signal"}, foco=["NLD"],
                  neones=[dict(pts=r, c="gold", w=9) for r in COLA]),
     escenas=[
-        dict(titulo="WHY THE TAIL?", cam=(5.5, 51.9, 440), cam_fin=(5.85, 51.15, 230),
+        # opening (vidIQ, 11/12): the oddity in one line, no country name, on a dark map with only the shape lit
+        dict(pantalla=dict(l1="THIS COUNTRY", l2="HAS A TAIL"), cam=APERTURA, cam_fin=(5.45, 52.6, 420),
+             colores={"NLD": "signal"}, foco=["NLD"],
+             neones=[dict(pts=r, c="gold", d=0.0, dur=0.01, w=9) for r in COLA],
+             voz="This country has a tail."),
+        dict(titulo="WHY THE TAIL?", cam=(5.85, 51.35, 300), cam_fin=(5.85, 51.15, 230),
              colores=dict(HOY),
-             neones=[dict(pts=r, c="gold", d=0.5, dur=1.0, w=9) for r in COLA],
-             curvas=[dict(ll=(6.0, 51.05), d=1.6, desde="der")],
-             sellos=[dict(t="HALF OF LUXEMBOURG", xy=(470, 1180), d=3.4, ang=-6, size=70)],
-             voz="Why does the Netherlands have a tail? Because Luxembourg lost half of its land."),
+             neones=[dict(pts=r, c="gold", d=0.0, dur=0.6, w=9) for r in COLA],
+             curvas=[dict(ll=(6.0, 51.05), d=0.8, desde="der")],
+             sellos=[dict(t="HALF OF LUXEMBOURG", xy=(470, 1180), d=3.0, ang=-6, size=70)],
+             voz="Why does the Netherlands have it? Because Luxembourg lost half its land."),
         dict(titulo="1830", cam=(5.3, 50.9, 560), cam_fin=(5.5, 50.1, 420),
              colores=dict(REINO),
              cambios=[dict(a3="BEL", c="violet", d=1.4),

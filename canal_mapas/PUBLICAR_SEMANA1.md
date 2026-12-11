@@ -75,6 +75,10 @@ Map data: Natural Earth (public domain). Flags: flag-icons (MIT). Satellite map 
 **Comentario fijado:** `Did you know The Gambia was just a river with a border around it? Which weird shape should I explain next? 👇`
 
 ## Jueves — Lesotho
+> **Versión nueva (11/12/2026):** abre con "A whole country, trapped inside another." en letras grandes sobre el mapa
+> oscuro con solo Lesotho encendido; sin escena "Follow"; cada escena con cámara propia, sellos, contador de altura y
+> el borde completo iluminado al final (hace loop con la apertura).
+
 **Título:** `Why is there a country inside South Africa? 🇱🇸🇿🇦`
 **Descripción:**
 ```

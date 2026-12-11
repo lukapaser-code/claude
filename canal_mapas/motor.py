@@ -44,7 +44,8 @@ Video key banderas=True: protagonist and secondary countries are filled with the
 Infographic kit (studied on GeoGlobeTales):
   relleno="rayado" (video or scene)        translucent color + diagonal hatching + glowing white edge; terrain shows
   rotulos=[dict(t, ll|xy, d, size, c, t2, signo)]  big 3D word ON the region (pop); signo="?" puts a giant glyph behind
-  paneles=[dict(cam, colores, prota, t, ll, d, relleno)]  split screen, 2 or 3 views cut by slanted white lines
+  paneles=[dict(cam, colores, prota, t, ll, d, relleno)]  split screen, 2 or 3 views cut by slanted white lines;
+                                           apilados=True (scene key) puts 2 views one above the other
   tablero=dict(ancho_km, piezas=[dict(key, xy, t, t2, n, d, esc, txy, centrar, centro)])  blueprint board with
                                            satellite cut-outs at the SAME km scale (true-size comparisons, rankings)
   poblar=[dict(key, e, n, d, dur, r, barrido)]  icons (default 🧍) fill a region one by one
@@ -392,7 +393,11 @@ def capa_satelite(ctx, cam, brillo_=0.82, vineta=True, bordes=True, caja=None):
     gris = p.mean(axis=2, keepdims=True)
     p = gris + (p - gris) * 1.35  # more saturation
     p = (p - 110) * 1.2 + 110  # more contrast
-    p = np.clip(p * brillo_, 0, 255).astype(np.uint8)
+    p = np.clip(p * brillo_, 0, 255)
+    polo = np.clip((lat - 77) / 9, 0, 1)[:, None, None]  # Arctic ice and past the pole: fade to the ocean's blue
+    if polo.any():
+        p = p * (1 - polo) + np.array([8, 22, 58], np.float32) * polo
+    p = p.astype(np.uint8)
     bgra = np.empty((ch, cw, 4), np.uint8)
     bgra[..., 0], bgra[..., 1], bgra[..., 2], bgra[..., 3] = p[..., 2], p[..., 1], p[..., 0], 255
     sup = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, cw, ch)
@@ -1785,7 +1790,10 @@ def texto3d(ctx, txt, x, y, a, tam=150, color=None, ancho_max=None, prof=None, f
 def rotulo(ctx, x, y, r, a):
     """Big 3D region name sitting ON the region, popping in; optional giant glyph behind it (signo='?')."""
     pop = 1 + 0.35 * (1 - B.ease_back(min(a * 1.25, 1)))
-    x = min(max(x, L["x0"] + 60), L["x1"] - 60)
+    ctx.select_font_face(FUENTE_3D)
+    ctx.set_font_size(r.get("size", 140))
+    mitad = min(ctx.text_extents(r["t"]).width, r.get("ancho", L["titulo_max"])) / 2 + 10
+    x = min(max(x, L["x0"] - 10 + mitad), L["x1"] + 10 - mitad) if 2 * mitad < L["x1"] - L["x0"] else L["cx"]
     y = min(max(y, L["y0"] - 180), L["y1"] - (110 if r.get("t2") else 10))  # above the captions
     ctx.save()
     ctx.translate(x, y)
@@ -1861,11 +1869,13 @@ def poblar(ctx, cam, pb, p, t):
 
 
 # --- paneles: split screen with slanted white cuts (2 or 3 views side by side, for comparisons)
-def _paneles_layout(n):
+def _paneles_layout(n, apilados=False):
     from shapely.geometry import LineString, box
     from shapely.ops import split
     caja = box(0, 0, W, H)
-    if n == 2:
+    if n == 2 and apilados:  # one above the other: better for wide regions in a vertical video
+        cortes = [((-10, H * 0.53), (W + 10, H * 0.45))]
+    elif n == 2:
         cortes = [((W * 0.62, -10), (W * 0.40, H + 10))] if B.FORMATO != "horizontal" else \
                  [((W * 0.56, -10), (W * 0.44, H + 10))]
     elif n == 3 and B.FORMATO != "horizontal":
@@ -1894,7 +1904,7 @@ _cache_panel = {}
 
 def paneles(ctx, e, ta):
     ps = e["paneles"]
-    piezas, segs = _paneles_layout(len(ps))
+    piezas, segs = _paneles_layout(len(ps), e.get("apilados", False))
     for k, (p, pz) in enumerate(zip(ps, piezas)):
         a = B.suave((ta - p.get("d", 0.25 + 0.5 * k)) / 0.35)
         if a <= 0:
@@ -1916,7 +1926,7 @@ def paneles(ctx, e, ta):
             (ctx.move_to if j == 0 else ctx.line_to)(x, y)
         ctx.close_path()
         ctx.clip()
-        desliza = (1 - a) * 120 * (1 if cx > W / 2 else -1)
+        desliza = (1 - a) * 120 * ((1 if cx > W / 2 else -1) if not e.get("apilados") else (1 if k else -1))
         ctx.set_source_surface(_cache_panel[ck], desliza, 0)
         ctx.paint_with_alpha(a)
         if p.get("t"):

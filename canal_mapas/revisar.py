@@ -129,7 +129,8 @@ def revisar(v, todos):
         tipos.update(propios)
         if e.get("cta") or e.get("titulo", "").upper() == "FOLLOW":
             avisos.append(f"Escena {i} '{e.get('titulo', '')}': cierre 'Follow' (perdió ~25 % del público en Kaliningrado). Sacala.")
-        if i and e["cam"] == esc[i - 1].get("cam_fin", esc[i - 1]["cam"]) and not e.get("cam_fin"):
+        if i and e["cam"] == esc[i - 1].get("cam_fin", esc[i - 1]["cam"]) and not e.get("cam_fin") \
+                and not e.get("tablero") and not e.get("paneles"):  # board / panels hide the map
             avisos.append(f"Escena {i} '{e.get('titulo', '')}': misma cámara que la anterior y sin cam_fin (imagen quieta).")
         if not propios and not e.get("cta"):
             avisos.append(f"Escena {i} '{e.get('titulo', '')}': solo pinta países. Sumá flecha, línea, río, marca, ícono...")
@@ -137,7 +138,9 @@ def revisar(v, todos):
         dur = len(_voz(e).split()) / 2.6 + e.get("pausa", 0.35)
         marcas = sorted({0.0, dur} | {float(x.get("d", 0.5)) for k in VISUALES + EXTRA_RITMO
                                        for x in (e.get(k) if isinstance(e.get(k), list) else [])
-                                       if isinstance(x, dict) and x.get("d", 0.5) < dur})
+                                       if isinstance(x, dict) and x.get("d", 0.5) < dur}
+                        | {float(x.get("d", 0.5)) for x in e.get("tablero", {}).get("piezas", [])
+                           if x.get("d", 0.5) < dur})
         hueco = max((b - a, a) for a, b in zip(marcas, marcas[1:]))
         if hueco[0] > 3.5:
             avisos.append(f"Escena {i} '{e.get('titulo', '')}': ~{hueco[0]:.1f} s sin nada nuevo en pantalla (desde "
